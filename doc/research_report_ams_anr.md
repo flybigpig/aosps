@@ -1005,7 +1005,23 @@ traces 目录固定为 `/data/anr`，正式文件名 `anr_yyyy-MM-dd-HH-mm-ss-SS
 
 ---
 
-## 十一、局限性
+## 十一、其他
+
+其一，JNI 层签名是 notifyWindowUnresponsive(IBinder token, int pid, boolean isPidValid, String reason)（InputManagerService.java:2323），pid 带有效位、被包装成 OptionalInt，不是裸 int。
+
+其二，InputManagerCallback 会把 String reason 包成 TimeoutRecord.forInputDispatchWindowUnresponsive(...)（InputManagerCallback.java:105-109），所以 wm/AnrController 及之后各环节传的都是 TimeoutRecord，不是 reason 字符串。
+
+其三，无聚焦窗口分支走的是 notifyAppUnresponsive（InputManagerCallback.java:101），不是 notifyWindowUnresponsive——两条 native 分支在 Java 侧是两个不同入口，你图里合并了。
+
+其四，dumpAnrStateLocked() 实际叫 dumpAnrStateAsync()（AnrController.java:363），它 FgThread.getExecutor().execute(...) 异步执行，不在同步调用栈上，且位置在归因之后（notifyWindowUnresponsive:197），不是并列在 preDump 之后。
+
+其五，mService.mAmInternal 是 ActivityManagerInternal（AMS 的 LocalService，AMS:19308-19321 转发），不是 ATMS.LocalService。
+
+其六，Android 9 的 mAppErrors.appNotResponding 分支在 Android 15 已不存在（我确认 AppErrors.java 里搜不到该方法），处理主体迁移到 ProcessErrorStateRecord，AppErrors 只剩 handleShowAnrUi 等 UI 逻辑；且 Android 15 传入 isContinuousAnr=true（AMS:20087 硬编码），这是输入类 ANR 区别于广播/Service 一次性超时的标记。
+
+另外补了两个你的图里没有但对排障很有用的点：processAnrsLocked 的返回值会作为 dispatchOnce 的 Looper 唤醒时间（ANR 检测驱动调度，不是独立轮询），以及 connection 分支在 onAnrLocked 里先 mAnrTracker.eraseToken + connection->responsive = false（InputDispatcher.cpp:1106-1108）——这就是「ANR 后不再重复报同一个连接」的机制。
+
+## 十二、局限性
 
 本工作区已检出 `platform_frameworks_native/services/inputflinger/dispatcher/InputDispatcher.cpp`，3.8 节的 native 链路为本地源码逐行取证，包括 `DEFAULT_INPUT_DISPATCHING_TIMEOUT` 的定义（`InputDispatcher.cpp:138-142`）。仍缺失的部分是：`IInputConstants.aidl`（`UNMULTIPLIED_DEFAULT_DISPATCHING_TIMEOUT_MILLIS` 的字面值 5000 未在仓库内找到，由该常量经 `HwTimeoutMultiplier()` 缩放后使用）、ART 运行时（`art/runtime/signal_catcher.cc`）与 `framework15/core/jni/android_os_Debug.cpp`——因此「SIGQUIT → SignalCatcher → `ThreadList::DumpForSigQuit`」这一段来自 AOSP 上游语义而非本地取证。`AnrTimer` 的内部实现（native timer、`Flags.anrTimerServiceEnabled` 开关状态）亦未逐行展开。
 
