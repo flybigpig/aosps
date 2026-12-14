@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SurfaceFlinger / HWC · Android 15 核心代码学习</title>
+<style>
+:root{
+  --ink:#1e2a35; --ink2:#4a5a6a; --ink3:#8a97a3;
+  --paper:#f7f5f1; --card:#ffffff;
+  --brand:#1f4e79; --brand2:#2c6ca8; --brand-soft:#eaf2f9;
+  --accent:#b03a2e; --accent-soft:#fbecea;
+  --gold:#b8860b; --gold-soft:#fdf8ec;
+  --line:#e6e1d9; --line2:#d5cec3;
+  --ok:#2e7d52; --warn:#c0392b;
+  --code:#0f1b2a; --code2:#17395c;
+  --r:14px; --r-sm:9px;
+  --sh:0 1px 2px rgba(30,42,53,.04), 0 6px 20px rgba(30,42,53,.06);
+  --sh-lg:0 2px 6px rgba(30,42,53,.05), 0 16px 40px rgba(30,42,53,.09);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--paper);color:var(--ink);font-size:16px;line-height:1.9;
+  -webkit-font-smoothing:antialiased;
+}
+.progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--brand2),var(--gold));width:0;z-index:100;transition:width .08s linear}
+
+.hero{
+  background:linear-gradient(135deg,#17395c 0%,#1f4e79 55%,#2c6ca8 100%);
+  color:#fff;padding:52px 24px 44px;position:relative;overflow:hidden;
+}
+.hero:after{content:"";position:absolute;right:-60px;top:-60px;width:280px;height:280px;
+  background:radial-gradient(circle,rgba(255,255,255,.09),transparent 70%);border-radius:50%}
+.hero-in{max-width:900px;margin:0 auto;position:relative;z-index:1}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.badge{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.24);
+  padding:4px 11px;border-radius:20px;font-size:12px;letter-spacing:.3px}
+.badge.gold{background:rgba(232,180,60,.22);border-color:rgba(232,180,60,.5);color:#ffe6a0}
+.hero h1{font-size:32px;line-height:1.35;font-weight:800;letter-spacing:-.5px;margin-bottom:12px}
+.hero .sub{font-size:15px;color:#d6e4f0;max-width:720px;line-height:1.8}
+.hero .meta{margin-top:20px;display:flex;gap:22px;flex-wrap:wrap;font-size:13px;color:#bcd2e6}
+.hero .meta b{color:#fff;font-weight:600}
+
+.navbar{
+  position:sticky;top:0;z-index:90;background:rgba(255,255,255,.96);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+  box-shadow:0 2px 12px rgba(30,42,53,.05);
+}
+.nav-in{max-width:920px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px}
+.nav-title{font-weight:700;color:var(--brand);font-size:14px;white-space:nowrap}
+.nav-links{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
+.nav-links::-webkit-scrollbar{display:none}
+.nav-links a{color:var(--ink2);text-decoration:none;font-size:13px;padding:5px 10px;border-radius:7px;white-space:nowrap;transition:.15s}
+.nav-links a:hover{background:var(--brand-soft);color:var(--brand)}
+.nav-links a.on{background:var(--brand);color:#fff}
+.nav-btns{display:flex;gap:6px;flex-shrink:0}
+.btn{font-size:12px;padding:6px 11px;border-radius:8px;border:1px solid var(--line2);
+  background:#fff;color:var(--ink2);cursor:pointer;transition:.15s;font-family:inherit}
+.btn:hover{border-color:var(--brand2);color:var(--brand)}
+.btn.p{background:var(--brand);color:#fff;border-color:var(--brand)}
+
+main{max-width:900px;margin:0 auto;padding:34px 20px 80px}
+section{margin-bottom:46px;scroll-margin-top:64px}
+.sec-h{display:flex;align-items:baseline;gap:12px;margin-bottom:18px;padding-bottom:12px;border-bottom:2px solid var(--line)}
+.sec-num{font-size:13px;font-weight:800;color:#fff;background:var(--brand);
+  width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.sec-h h2{font-size:22px;font-weight:800;letter-spacing:-.3px}
+.sec-h .en{font-size:12px;color:var(--ink3);font-weight:500;margin-left:auto}
+
+p{margin:12px 0;color:var(--ink2)}
+.lead{font-size:16px;color:var(--ink);background:linear-gradient(90deg,var(--brand-soft),transparent);
+  padding:16px 20px;border-left:4px solid var(--brand2);border-radius:0 var(--r-sm) var(--r-sm) 0;margin-bottom:22px}
+strong{color:var(--ink);font-weight:700}
+.hl{background:linear-gradient(transparent 62%,#ffe9a8 62%);padding:0 2px;font-weight:600;color:var(--ink)}
+code.inl{background:#eef2f6;color:var(--accent);padding:1px 6px;border-radius:5px;font-size:13px;
+  font-family:"SF Mono",Consolas,"Courier New",monospace}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:22px 24px;margin:18px 0;box-shadow:var(--sh)}
+.card h3{font-size:17px;margin-bottom:12px;color:var(--brand);display:flex;align-items:center;gap:9px}
+.card h3 .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);flex-shrink:0}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:18px 0}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);padding:16px 18px;
+  box-shadow:var(--sh);position:relative;overflow:hidden}
+.tile:before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--brand2)}
+.tile.gold:before{background:var(--gold)} .tile.red:before{background:var(--accent)} .tile.green:before{background:var(--ok)}
+.tile h4{font-size:15px;margin-bottom:6px;color:var(--ink)}
+.tile .path{font-family:Consolas,monospace;font-size:11.5px;color:var(--brand2);word-break:break-all;margin-bottom:6px}
+.tile p{font-size:13px;line-height:1.7;margin:0}
+
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px;background:var(--card);
+  border-radius:var(--r-sm);overflow:hidden;box-shadow:var(--sh)}
+th{background:var(--brand);color:#fff;text-align:left;padding:11px 13px;font-weight:600;font-size:13px}
+td{padding:10px 13px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink2)}
+tr:last-child td{border-bottom:none}
+tr:nth-child(even) td{background:#fbfaf7}
+td code,th code{font-family:Consolas,monospace;font-size:12px;color:var(--accent)}
+td .loc{font-family:Consolas,monospace;font-size:11.5px;color:var(--brand2);white-space:nowrap}
+
+.code{background:var(--code);color:#d8e2ec;border-radius:var(--r-sm);margin:16px 0;overflow:hidden;box-shadow:var(--sh-lg)}
+.code-h{background:var(--code2);padding:8px 14px;font-size:12px;color:#a9c4de;display:flex;justify-content:space-between;align-items:center}
+.code-h .fn{font-family:Consolas,monospace;color:#ffe6a0}
+.code-h .cp{font-size:11px;color:#7f9bb5}
+.code pre{padding:16px 18px;overflow-x:auto;font-size:12.5px;line-height:1.75;
+  font-family:"SF Mono",Consolas,"Courier New",monospace}
+.code .kw{color:#ff9d7a} .code .ty{color:#7fd4c1} .code .fn2{color:#ffd479}
+.code .cm{color:#7891a8;font-style:italic} .code .st{color:#a8e6a3} .code .nm{color:#cfd8e3}
+
+details.acc{background:var(--card);border:1px solid var(--line);border-radius:var(--r-sm);margin:12px 0;box-shadow:var(--sh)}
+details.acc summary{cursor:pointer;padding:13px 16px;font-weight:600;color:var(--brand);
+  list-style:none;display:flex;align-items:center;gap:10px;user-select:none}
+details.acc summary::-webkit-details-marker{display:none}
+details.acc summary:before{content:"";width:7px;height:7px;border-right:2px solid var(--brand);
+  border-bottom:2px solid var(--brand);transform:rotate(45deg);transition:.2s;flex-shrink:0}
+details.acc[open] summary:before{transform:rotate(-45deg)}
+details.acc .body{padding:0 16px 16px;border-top:1px solid var(--line);margin-top:2px;padding-top:12px}
+
+.tip{background:var(--gold-soft);border-left:4px solid var(--gold);padding:14px 18px;
+  border-radius:0 var(--r-sm) var(--r-sm) 0;margin:16px 0;font-size:14px;color:var(--ink2)}
+.tip b{color:var(--gold)}
+.warn{background:var(--accent-soft);border-left:4px solid var(--accent);padding:14px 18px;
+  border-radius:0 var(--r-sm) var(--r-sm) 0;margin:16px 0;font-size:14px;color:var(--ink2)}
+.warn b{color:var(--accent)}
+.ok{background:#eaf6ef;border-left:4px solid var(--ok);padding:14px 18px;
+  border-radius:0 var(--r-sm) var(--r-sm) 0;margin:16px 0;font-size:14px;color:var(--ink2)}
+.ok b{color:var(--ok)}
+
+.mermaid-wrap{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px;margin:18px 0;box-shadow:var(--sh);overflow-x:auto}
+.mermaid-wrap svg{display:block;margin:0 auto;max-width:100%;height:auto}
+.cap{text-align:center;font-size:12px;color:var(--ink3);margin-top:10px}
+
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:5px;font-weight:600;margin-right:5px}
+.tag.b{background:var(--brand-soft);color:var(--brand)}
+.tag.g{background:var(--gold-soft);color:var(--gold)}
+.tag.r{background:var(--accent-soft);color:var(--accent)}
+.tag.gr{background:#eaf6ef;color:var(--ok)}
+
+footer{background:var(--ink);color:#9fb0be;text-align:center;padding:26px 20px;font-size:13px}
+footer b{color:#fff}
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--ink);color:#fff;padding:10px 20px;border-radius:24px;font-size:13px;
+  opacity:0;pointer-events:none;transition:.25s;z-index:200;box-shadow:var(--sh-lg)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:640px){
+  .hero h1{font-size:25px} .hero{padding:38px 18px 32px}
+  main{padding:24px 14px 60px} .card{padding:18px 16px}
+  .grid{grid-template-columns:1fr} .nav-title{display:none}
+  table{font-size:12px} th,td{padding:8px 9px}
+}
+@media print{
+  .navbar,.progress,.nav-btns,.toast{display:none!important}
+  body{background:#fff} details.acc{break-inside:avoid}
+  details.acc .body{display:block!important}
+  .hero{background:#17395c!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .card,.tile,table,.code{box-shadow:none;break-inside:avoid}
+  section{page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="progress" id="prog"></div>
+
+<header class="hero">
+  <div class="hero-in">
+    <div class="badges">
+      <span class="badge">AOSP 15 · VANILLA_ICE_CREAM · API 35</span>
+      <span class="badge">GKI 6.15</span>
+      <span class="badge gold">源码快照 · 逐行可验证</span>
+    </div>
+    <h1>SurfaceFlinger / HWC<br>核心代码学习路线</h1>
+    <p class="sub">基于本地 <code style="color:#ffe6a0">platform_frameworks_native</code> 与 <code style="color:#ffe6a0">android_hardware</code> 真实源码，逐层拆解 Android 15 图形栈：从上电初始化、VSync 调度，到 commit / composite / HWC present 的完整一帧闭环。所有类名、方法名、行号均来自本仓库实际文件。</p>
+    <div class="meta">
+      <span>源码根 <b>D:\framework\aosps</b></span>
+      <span>Baseline <b>android-15.0.0_rXX</b></span>
+      <span>生成日期 <b>2026-12-13</b></span>
+    </div>
+  </div>
+</header>
+
+<nav class="navbar">
+  <div class="nav-in">
+    <span class="nav-title">SF/HWC 学习</span>
+    <div class="nav-links" id="navlinks">
+      <a href="#overview">总览</a>
+      <a href="#layers">分层架构</a>
+      <a href="#boot">启动链路</a>
+      <a href="#vsync">VSync 调度</a>
+      <a href="#commit">commit</a>
+      <a href="#composite">composite</a>
+      <a href="#hwc">HWC 对接</a>
+      <a href="#buffer">BufferQueue</a>
+      <a href="#flow">一帧闭环</a>
+      <a href="#cheat">速查表</a>
+      <a href="#lab">调试验证</a>
+      <a href="#pitfall">踩坑清单</a>
+    </div>
+    <div class="nav-btns">
+      <button class="btn" id="expandAll">展开全部</button>
+      <button class="btn p" id="printBtn">打印</button>
+    </div>
+  </div>
+</nav>
+
+<main>
+<section id="overview">
+  <div class="sec-h"><span class="sec-num">0</span><h2>先说结论</h2><span class="en">READ THIS FIRST</span></div>
+  <div class="lead">Android 15 的 SurfaceFlinger 已经不是你记忆里那个「<code class="inl">onMessageReceived</code> 里跑 INVALIDATE/REFRESH 状态机」的 SF 了。主循环被拆到 <strong>Scheduler</strong>，图层前端状态被抽到 <strong>FrontEnd/</strong>，合成决策交给 <strong>CompositionEngine</strong>，HWC 绑定统一走 <strong>AIDL ComposerHal</strong>。学习顺序应当顺着「一帧怎么走」这条主干，而不是逐个文件啃。</div>
+
+  <div class="grid">
+    <div class="tile"><h4>① 谁在驱动帧</h4><p>不是 SF 自己循环，是 <strong>Scheduler</strong> 收到 HWC 的 VSync 后，回调 <code class="inl">commit()</code> → <code class="inl">composite()</code>。入口在 <code class="inl">Scheduler.cpp:241/275</code>。</p></div>
+    <div class="tile gold"><h4>② 状态分两段</h4><p><strong>FrontEnd</strong> 管「请求态」（RequestedLayerState / LayerSnapshot），<strong>Layer</strong> 管「实现态」。快照构建在 <code class="inl">LayerSnapshotBuilder.cpp</code>。</p></div>
+    <div class="tile red"><h4>③ 合成谁说了算</h4><p><strong>CompositionEngine</strong> 决定每层用 HWC 还是 GPU 合成，产出 <code class="inl">CompositionRefreshArgs</code>，再 present。</p></div>
+    <div class="tile green"><h4>④ 和硬件怎么通</h4><p><code class="inl">HWC2::Display</code> 把调用转给 <code class="inl">ComposerHal</code>（AIDL 优先 / HIDL 兜底），最终 <code class="inl">presentDisplay</code> 拿 present fence。</p></div>
+  </div>
+
+  <div class="tip"><b>学习主线：</b>启动装配 → VSync 到调度 → commit（锁存状态）→ composite（构建 refreshArgs）→ CE prepare/present → HWC2 present → 下个 VSync。把这七步走通，SF 就立住了；其余（HDR、刷新率、事务 tracing）都是在这条线上的分支。</div>
+
+  <details class="acc"><summary>Android 15 vs 早期 AOSP（10/13）架构差异</summary><div class="body">
+    <table>
+      <tr><th>维度</th><th>早期（AOSP 10）</th><th>Android 15（本快照）</th></tr>
+      <tr><td>主循环</td><td><code>SurfaceFlinger::onMessageReceived</code> + INVALIDATE/REFRESH 状态机</td><td><code>Scheduler</code> 驱动，回调 <code>commit()/composite()</code></td></tr>
+      <tr><td>图层状态</td><td><code>mCurrentState / mDrawingState</code> 双缓冲直接放 Layer</td><td><code>FrontEnd/RequestedLayerState</code> + <code>LayerSnapshot</code> 快照</td></tr>
+      <tr><td>事务处理</td><td><code>commitTransactions</code> 内直接 latch</td><td><code>LayerLifecycleManager</code> + <code>LayerSnapshotBuilder</code></td></tr>
+      <tr><td>HWC 绑定</td><td>HIDL 为主，<code>HWC2</code> 直连 <code>IComposer</code></td><td><code>ComposerHal</code> 抽象，<code>AidlComposerHal</code> 优先</td></tr>
+      <tr><td>合成引擎</td><td>部分逻辑内聚在 SF</td><td>独立 <code>CompositionEngine/</code>，Output/OutputLayer 模型</td></tr>
+    </table>
+    <p>所以如果你拿 AOSP 10 的笔记直接对照这份源码，会「找不到函数」——这正是本页存在的意义。</p>
+  </div></details>
+</section>
+
+<section id="layers">
+  <div class="sec-h"><span class="sec-num">1</span><h2>分层架构全景</h2><span class="en">ARCHITECTURE MAP</span></div>
+  <p>先把地图记在脑子里。下面这张图是 Android 15 图形栈的主干——从 App 端 <code class="inl">Surface</code>/事务进来，到 HWC 把一帧送到屏幕，中间经过的每一层，后面都会逐个打开。</p>
+
+  <div class="mermaid-wrap">
+    <svg viewBox="0 0 820 560" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif">
+      <defs>
+        <marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#2c6ca8"/></marker>
+        <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f4e79"/><stop offset="1" stop-color="#2c6ca8"/></linearGradient>
+      </defs>
+      <!-- App layer -->
+      <rect x="250" y="18" width="320" height="52" rx="10" fill="#eaf2f9" stroke="#2c6ca8"/>
+      <text x="410" y="40" text-anchor="middle" font-size="14" font-weight="700" fill="#1f4e79">App / SystemUI / WMS</text>
+      <text x="410" y="58" text-anchor="middle" font-size="11" fill="#4a5a6a">Surface · BLASTBufferQueue · Transaction</text>
+
+      <line x1="410" y1="70" x2="410" y2="96" stroke="#2c6ca8" stroke-width="2" marker-end="url(#ar)"/>
+      <text x="420" y="88" font-size="10" fill="#8a97a3">binder (gui::ISurfaceComposer)</text>
+
+      <!-- SF frontend -->
+      <rect x="180" y="98" width="460" height="86" rx="12" fill="url(#g1)"/>
+      <text x="410" y="122" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">SurfaceFlinger（主线程 · main thread）</text>
+      <text x="410" y="144" text-anchor="middle" font-size="11.5" fill="#d6e4f0">FrontEnd/: TransactionHandler · LayerSnapshotBuilder · LayerLifecycleManager</text>
+      <text x="410" y="163" text-anchor="middle" font-size="11.5" fill="#d6e4f0">commit() → updateLayerSnapshots()　│　composite() → 构建 CompositionRefreshArgs</text>
+
+      <!-- three branches -->
+      <line x1="410" y1="184" x2="410" y2="208" stroke="#2c6ca8" stroke-width="2" marker-end="url(#ar)"/>
+
+      <rect x="40" y="210" width="230" height="80" rx="10" fill="#fff" stroke="#d5cec3"/>
+      <rect x="40" y="210" width="230" height="4" rx="2" fill="#b8860b"/>
+      <text x="155" y="234" text-anchor="middle" font-size="13" font-weight="700" fill="#b8860b">Scheduler（调度器）</text>
+      <text x="155" y="253" text-anchor="middle" font-size="10.5" fill="#4a5a6a">EventThread · VSyncReactor</text>
+      <text x="155" y="270" text-anchor="middle" font-size="10.5" fill="#4a5a6a">FrameTargeter · scheduleFrame</text>
+
+      <rect x="295" y="210" width="230" height="80" rx="10" fill="#fff" stroke="#d5cec3"/>
+      <rect x="295" y="210" width="230" height="4" rx="2" fill="#b03a2e"/>
+      <text x="410" y="234" text-anchor="middle" font-size="13" font-weight="700" fill="#b03a2e">CompositionEngine</text>
+      <text x="410" y="253" text-anchor="middle" font-size="10.5" fill="#4a5a6a">Output · OutputLayer</text>
+      <text x="410" y="270" text-anchor="middle" font-size="10.5" fill="#4a5a6a">prepare() → present()</text>
+
+      <rect x="550" y="210" width="230" height="80" rx="10" fill="#fff" stroke="#d5cec3"/>
+      <rect x="550" y="210" width="230" height="4" rx="2" fill="#2e7d52"/>
+      <text x="665" y="234" text-anchor="middle" font-size="13" font-weight="700" fill="#2e7d52">RenderEngine（GPU）</text>
+      <text x="665" y="253" text-anchor="middle" font-size="10.5" fill="#4a5a6a">Skia GL / Vulkan</text>
+      <text x="665" y="270" text-anchor="middle" font-size="10.5" fill="#4a5a6a">客户端合成 client target</text>
+
+      <!-- CE -> HWC -->
+      <line x1="410" y1="290" x2="410" y2="326" stroke="#2c6ca8" stroke-width="2" marker-end="url(#ar)"/>
+      <text x="420" y="316" font-size="10" fill="#8a97a3">HWC / GPU 决策结果</text>
+
+      <!-- HWC block -->
+      <rect x="180" y="328" width="460" height="96" rx="12" fill="#fff" stroke="#1f4e79" stroke-width="1.5"/>
+      <text x="410" y="352" text-anchor="middle" font-size="14" font-weight="800" fill="#1f4e79">HWC 对接层（DisplayHardware/）</text>
+      <text x="410" y="373" text-anchor="middle" font-size="11.5" fill="#4a5a6a">HWComposer → HWC2::Display / HWC2::Layer</text>
+      <text x="410" y="391" text-anchor="middle" font-size="11.5" fill="#4a5a6a">ComposerHal → AidlComposerHal（主） / HidlComposerHal（兜底）</text>
+      <text x="410" y="409" text-anchor="middle" font-size="10.5" fill="#8a97a3">android.hardware.graphics.composer@AIDL / HIDL 2.1~2.4</text>
+
+      <!-- to HAL/driver -->
+      <line x1="410" y1="424" x2="410" y2="452" stroke="#2c6ca8" stroke-width="2" marker-end="url(#ar)"/>
+      <rect x="250" y="454" width="320" height="50" rx="10" fill="#eaf6ef" stroke="#2e7d52"/>
+      <text x="410" y="475" text-anchor="middle" font-size="13" font-weight="700" fill="#2e7d52">Composer HAL implementation（厂商）</text>
+      <text x="410" y="492" text-anchor="middle" font-size="10.5" fill="#4a5a6a">DRM / framebuffer · presentDisplay() → present fence</text>
+
+      <!-- buffer queue side -->
+      <rect x="40" y="330" width="120" height="94" rx="10" fill="#fdf8ec" stroke="#e6c96b"/>
+      <text x="100" y="352" text-anchor="middle" font-size="11.5" font-weight="700" fill="#b8860b">BufferQueue</text>
+      <text x="100" y="370" text-anchor="middle" font-size="9.5" fill="#4a5a6a">producer</text>
+      <text x="100" y="385" text-anchor="middle" font-size="9.5" fill="#4a5a6a">↕ slot</text>
+      <text x="100" y="400" text-anchor="middle" font-size="9.5" fill="#4a5a6a">consumer</text>
+      <text x="100" y="415" text-anchor="middle" font-size="9.5" fill="#4a5a6a">(SF latch)</text>
+      <line x1="160" y1="377" x2="180" y2="377" stroke="#b8860b" stroke-width="2" marker-end="url(#ar)"/>
+
+      <text x="410" y="535" text-anchor="middle" font-size="11" fill="#8a97a3">虚线之外：FrameTimeline / TimeStats / PowerAdvisor 横切观测与功耗hint</text>
+    </svg>
+    <div class="cap">图 1 · Android 15 显示栈主干（零外部依赖内联 SVG，可打印）</div>
+  </div>
+
+  <div class="grid">
+    <div class="tile"><h4>frameworks/native 侧</h4><p class="path">services/surfaceflinger/</p><p>SurfaceFlinger / FrontEnd / Scheduler / CompositionEngine / DisplayHardware / RenderEngine(libs) 全在这里。</p></div>
+    <div class="tile gold"><h4>HAL 接口定义侧</h4><p class="path">hardware/interfaces/graphics/composer/</p><p>aidl/ 与 2.1~2.4/ 版本化 HIDL。SF 侧通过 ComposerHal 抽象统一调用。</p></div>
+  </div>
+</section>
+
+<section id="boot">
+  <div class="sec-h"><span class="sec-num">2</span><h2>启动链路：从 init.rc 到主线程</h2><span class="en">BOOT SEQUENCE</span></div>
+  <p>入口是 <code class="inl">main_surfaceflinger.cpp</code>。它做三件事：<strong>提升调度优先级</strong>、<strong>注册 Binder 服务</strong>、<strong>初始化并进入主循环</strong>。注意 15 上同时注册了老 <code class="inl">ISurfaceComposer</code> 和新 <code class="inl">SurfaceFlingerAIDL</code> 两个服务。</p>
+
+  <div class="code">
+    <div class="code-h"><span class="fn">main_surfaceflinger.cpp:80</span><span class="cp">int main(int, char**)</span></div>
+<pre><span class="cm">// ① Binder 线程池限制为 4，并提升到 SCHED_FIFO（实时优先级）</span>
+<span class="kw">sp&lt;ProcessState&gt;</span> ps = ProcessState::<span class="fn2">self</span>();
+ps-&gt;<span class="fn2">startThreadPool</span>();                          <span class="cm">// line 120</span>
+
+<span class="cm">// ② 实例化 + 初始化（在客户端能连接之前完成）</span>
+<span class="kw">sp&lt;SurfaceFlinger&gt;</span> flinger = surfaceflinger::<span class="fn2">createSurfaceFlinger</span>(); <span class="cm">// 130</span>
+flinger-&gt;<span class="fn2">init</span>();                                   <span class="cm">// 144</span>
+
+<span class="cm">// ③ 注册服务：老接口 + 新 AIDL 接口</span>
+sm-&gt;<span class="fn2">addService</span>(String16(SurfaceFlinger::<span class="fn2">getServiceName</span>()), flinger, ...); <span class="cm">// 148</span>
+<span class="kw">sp&lt;SurfaceComposerAIDL&gt;</span> composerAIDL = <span class="kw">sp&lt;SurfaceComposerAIDL&gt;</span>::<span class="fn2">make</span>(flinger);      <span class="cm">// 152</span>
+sm-&gt;<span class="fn2">addService</span>(String16(<span class="st">"SurfaceFlingerAIDL"</span>), composerAIDL, ...);          <span class="cm">// 156</span>
+<span class="fn2">startDisplayService</span>();                                                       <span class="cm">// 159</span>
+
+flinger-&gt;<span class="fn2">run</span>();   <span class="cm">// 166 → 实际是 mScheduler-&gt;run()，进入主循环</span></pre>
+  </div>
+
+  <div class="code">
+    <div class="code-h"><span class="fn">SurfaceFlinger.cpp:585</span><span class="cp">void SurfaceFlinger::run()</span></div>
+<pre><span class="kw">void</span> SurfaceFlinger::<span class="fn2">run</span>() {
+    mScheduler-&gt;<span class="fn2">run</span>();   <span class="cm">// 主循环托管给 Scheduler，不再是自己的 while(true)</span>
+}</pre>
+  </div>
+
+  <div class="tip"><b>关键点：</b><code class="inl">run()</code> 只有一行——主循环已经完全交给 <code class="inl">Scheduler</code>。这是理解 15 上 SF 的第一道门槛：找「循环体」要去 <code class="inl">Scheduler.cpp / MessageQueue.cpp</code>，不是 SurfaceFlinger.cpp。</div>
+
+  <details class="acc"><summary>init() 里都装配了什么（SurfaceFlinger.cpp:897）</summary><div class="body">
+    <p><code class="inl">init()</code> 长达数百行，核心是把各类「依赖」建立起来。抓几个和显示主干相关的：</p>
+    <ul style="padding-left:22px;font-size:14px;line-height:1.9">
+      <li>构造 <code class="inl">mCompositionEngine</code>、<code class="inl">mScheduler</code>、<code class="inl">mHwComposer</code></li>
+      <li>创建默认显示设备、初始化 VSync 配置（<code class="inl">getVsyncConfiguration().getConfigsForRefreshRate</code>, line 1228）</li>
+      <li>设置事务过滤 <code class="inl">addTransactionReadyFilters()</code>（line 901）</li>
+      <li>注册各类 listener，最后通过 <code class="inl">mScheduler-&gt;schedule(...)</code> 投递初始化任务（line 571/981/1012）</li>
+    </ul>
+    <p>记住一句：<strong>init 只负责“装配”，真正的活都在 Scheduler 驱动的回调里干。</strong></p>
+  </div></details>
+
+  <details class="acc"><summary>HWC ComposerCallback：VSync / Hotplug / Refresh 从 HAL 进来的入口</summary><div class="body">
+    <p>SurfaceFlinger 继承了 <code class="inl">HWC2::ComposerCallback</code>（头文件 line 212/675），实现三个关键回调：</p>
+    <table>
+      <tr><th>回调</th><th>作用</th><th>位置</th></tr>
+      <tr><td><code>onComposerHalVsync</code></td><td>硬件 VSync 到来，喂给 Scheduler 重同步</td><td><code>SurfaceFlinger.cpp:2263</code></td></tr>
+      <tr><td><code>onComposerHalHotplugEvent</code></td><td>显示热插拔，触发 <code>scheduleConfigure()</code></td><td><code>SurfaceFlinger.cpp:2292</code></td></tr>
+      <tr><td><code>onComposerHalRefresh</code></td><td>HWC 请求刷新</td><td>HWC2.h ComposerCallback</td></tr>
+    </table>
+  </div></details>
+</section>
+
+<section id="vsync">
+  <div class="sec-h"><span class="sec-num">3</span><h2>VSync → 调度：一帧是怎么被触发的</h2><span class="en">VSYNC &amp; SCHEDULING</span></div>
+  <p>理解这条链，就理解了「SF 为什么在这个时刻干活」。硬件 VSync 从 Composer HAL 上来，经 SF 重同步后，Scheduler 决定何时回调 <code class="inl">commit()</code>。这里涉及 Android 15 的 VRR（可变刷新率）机制，是掉帧分析的重点。</p>
+
+  <div class="code">
+    <div class="code-h"><span class="fn">SurfaceFlinger.cpp:2263</span><span class="cp">onComposerHalVsync()</span></div>
+<pre><span class="kw">void</span> SurfaceFlinger::<span class="fn2">onComposerHalVsync</span>(hal::HWDisplayId hwcDisplayId,
+        <span class="kw">int64_t</span> timestamp, std::optional&lt;hal::VsyncPeriodNanos&gt; vsyncPeriod) {
+    Mutex::Autolock lock(mStateLock);
+    <span class="kw">if</span> (<span class="kw">const auto</span> displayIdOpt = getHwComposer().<span class="fn2">onVsync</span>(hwcDisplayId, timestamp)) {
+        <span class="kw">if</span> (mScheduler-&gt;<span class="fn2">addResyncSample</span>(*displayIdOpt, timestamp, vsyncPeriod)) {
+            <span class="cm">// period flushed → 刷新率切换完成</span>
+            mScheduler-&gt;<span class="fn2">modulateVsync</span>(displayIdOpt, &amp;VsyncModulator::onRefreshRateChangeCompleted);
+        }
+    }
+}</pre>
+  </div>
+
+  <div class="grid">
+    <div class="tile"><h4>VSyncReactor</h4><p class="path">Scheduler/VSyncReactor.cpp</p><p>从硬件 VSync 样本建模，配合 VSyncPredictor 预测下次 VSync 时间。</p></div>
+    <div class="tile"><h4>EventThread</h4><p class="path">Scheduler/EventThread.cpp</p><p>把 VSync 事件分发给 Choreographer（App）和 SF 自己的消息队列。</p></div>
+    <div class="tile gold"><h4>FrameTargeter</h4><p class="path">Scheduler/FrameTargeter.*</p><p>为每帧计算 expectedPresentTime / vsyncId，判断 didMissFrame。</p></div>
+    <div class="tile green"><h4>MessageQueue</h4><p class="path">Scheduler/MessageQueue.cpp</p><p>SF 主线程的事件队列，scheduleFrame 最终落到这里驱动 doFrame。</p></div>
+  </div>
+
+  <div class="code">
+    <div class="code-h"><span class="fn">SurfaceFlinger.cpp:2241</span><span class="cp">scheduleCommit() / scheduleComposite() / scheduleRepaint()</span></div>
+<pre><span class="kw">void</span> SurfaceFlinger::<span class="fn2">scheduleCommit</span>(FrameHint hint, Duration workDurationSlack) {
+    <span class="kw">if</span> (hint == FrameHint::kActive) mScheduler-&gt;<span class="fn2">resetIdleTimer</span>();
+    mPowerAdvisor-&gt;<span class="fn2">notifyDisplayUpdateImminentAndCpuReset</span>();
+    mScheduler-&gt;<span class="fn2">scheduleFrame</span>(workDurationSlack);   <span class="cm">// → 请求下一帧</span>
+}
+<span class="kw">void</span> SurfaceFlinger::<span class="fn2">scheduleComposite</span>(FrameHint hint) {
+    mMustComposite = <span class="kw">true</span>;   <span class="cm">// 打上“必须合成”标记</span>
+    <span class="fn2">scheduleCommit</span>(hint);
+}
+<span class="kw">void</span> SurfaceFlinger::<span class="fn2">scheduleRepaint</span>() {
+    mGeometryDirty = <span class="kw">true</span>;   <span class="cm">// 几何变化，需重建 layer stack</span>
+    <span class="fn2">scheduleComposite</span>(FrameHint::kActive);
+}</pre>
+  </div>
+
+  <div class="tip"><b>三个标记位要分清：</b><code class="inl">mMustComposite</code>（要不要合成）、<code class="inl">mGeometryDirty</code>（几何是否变化）、<code class="inl">eTransactionFlushNeeded</code>（事务是否要 flush）。它们直接决定 commit 返回值和 composite 的 refreshArgs。</div>
+
+  <details class="acc"><summary>为什么 commit 可能返回 false（不合成）</summary><div class="body">
+    <p>看 <code class="inl">SurfaceFlinger.cpp:2723</code>：<code class="inl">bool mustComposite = mMustComposite.exchange(false);</code> 然后 <code class="inl">updateLayerSnapshots(...)</code> 的返回值再 OR 上去。若事务为空且没有图层变化，commit 返回 false，Scheduler 在 <code class="inl">Scheduler.cpp:241-247</code> 就跳过 composite，只回调 <code class="inl">onCommitNotComposited()</code>。这是省电优化——没内容变化就不做合成。</p>
+  </div></details>
+
+  <details class="acc"><summary>VRR 与掉帧：commit 里的 backpressure 判断</summary><div class="body">
+    <p><code class="inl">commit()</code> 开头 <code class="inl">:2652</code> 检测 <code class="inl">didMissFrame()</code> 累加 missedFrames；<code class="inl">:2677</code> 判断 <code class="inl">wouldBackpressureHwc()</code>，若 GPU 合成背压或 miss HWC frame，会调 <code class="inl">onFrameMissed()</code> 并重新 scheduleCommit。做掉帧归因时，这些点配合 FrameTimeline 的 trace 看。</p>
+  </div></details>
+</section>
+
+<section id="commit">
+  <div class="sec-h"><span class="sec-num">4</span><h2>commit()：锁存状态，决定要不要合成</h2><span class="en">COMMIT PHASE</span></div>
+  <p><code class="inl">commit()</code> 在 <code class="inl">SurfaceFlinger.cpp:2645</code>。它的职责不是画，而是<strong>「把这一帧该锁存的状态锁好，并判断这帧有没有东西要合成」</strong>。返回值 <code class="inl">bool</code> 决定 Scheduler 是否继续调 composite。</p>
+
+  <div class="code">
+    <div class="code-h"><span class="fn">SurfaceFlinger.cpp:2645</span><span class="cp">bool SurfaceFlinger::commit(pacesetterId, frameTargets)</span></div>
+<pre><span class="cm">// ① 背压/掉帧检测与模式切换</span>
+<span class="kw">if</span> (pacesetterFrameTarget.<span class="fn2">didMissFrame</span>()) mTimeStats-&gt;<span class="fn2">incrementMissedFrames</span>(); <span class="cm">// 2652</span>
+<span class="kw">if</span> (... isModeSetPending ...) { mScheduler-&gt;<span class="fn2">scheduleFrame</span>(); <span class="kw">return false</span>; } <span class="cm">// 2657</span>
+
+<span class="cm">// ② 关键：更新图层快照（把 FrontEnd 请求态 latch 成可合成状态）</span>
+<span class="kw">bool</span> mustComposite = mMustComposite.<span class="fn2">exchange</span>(<span class="kw">false</span>);            <span class="cm">// 2724</span>
+<span class="kw">const bool</span> flushTransactions = <span class="fn2">clearTransactionFlags</span>(eTransactionFlushNeeded); <span class="cm">// 2731</span>
+mustComposite |= <span class="fn2">updateLayerSnapshots</span>(vsyncId, frameBeginTime,
+                                            flushTransactions, transactionsAreEmpty); <span class="cm">// 2733</span>
+
+<span class="cm">// ③ 事务回调（onCommitOnly）——必须在 latch 之后</span>
+mTransactionCallbackInvoker.<span class="fn2">sendCallbacks</span>(<span class="kw">true</span> <span class="cm">/* onCommitOnly */</span>);          <span class="cm">// 2755</span>
+
+<span class="cm">// ④ 按内容选刷新率 + 发起显示模式切换</span>
+mScheduler-&gt;<span class="fn2">chooseRefreshRateForContent</span>(&amp;mLayerHierarchyBuilder.<span class="fn2">getHierarchy</span>(), ...); <span class="cm">// 2768</span>
+<span class="fn2">initiateDisplayModeChanges</span>();                                                        <span class="cm">// 2771</span>
+
+<span class="kw">return</span> mustComposite &amp;&amp; CC_LIKELY(mBootStage != BootStage::BOOTLOADER);                    <span class="cm">// 2785</span></pre>
+  </div>
+
+  <div class="ok"><b>一句话记住：</b>commit = 「<code class="inl">updateLayerSnapshots</code>（锁存图层）+ 选刷新率 + 回调事务」，返回 <code class="inl">mustComposite</code>。想调试「为什么没出帧」，先打这几个标记位。</div>
+
+  <details class="acc"><summary>updateLayerSnapshots 在做什么？（FrontEnd 的意义）</summary><div class="body">
+    <p>Android 15 把「App 通过事务请求的状态」放在 <code class="inl">FrontEnd/RequestedLayerState.cpp</code>，把「这一帧真正用于合成的不可变快照」放在 <code class="inl">LayerSnapshot.cpp</code>。<code class="inl">LayerSnapshotBuilder.cpp</code>（约 line 701 有刷新率 vote 的处理）负责：按层级遍历 → 计算 geometry / z-order / 可见区域 → 生成 LayerSnapshot，填进 <code class="inl">CompositionRefreshArgs.layers</code>。</p>
+    <p>这么做的好处：合成阶段（composite）拿到的是一份稳定快照，不再受并发事务影响，也便于做「一层多 display」的复用。</p>
+  </div></details>
+
+  <details class="acc"><summary>commitTransactions 与 FrontEnd 事务处理</summary><div class="body">
+    <p>虽然 commit 阶段 latch 快照，但事务的「接收/过滤」在别处：<code class="inl">SurfaceFlinger.cpp:3398 commitTransactions()</code> → <code class="inl">:4101 commitTransactionsLocked()</code>。15 上新增 <code class="inl">LayerLifecycleManager</code>（在 :2628 调 <code class="inl">commitChanges()</code>）管理图层的创建/销毁生命周期，配合 <code class="inl">FrontEnd/TransactionHandler.cpp</code> 处理事务。这块是「App setSurface 后怎么变成 SF 里的 Layer」的答案。</p>
+  </div></details>
+</section>
+
+<section id="composite">
+  <div class="sec-h"><span class="sec-num">5</span><h2>composite()：组装 refreshArgs，交给合成引擎</h2><span class="en">COMPOSITE PHASE</span></div>
+  <p>commit 返回 true 后，Scheduler 在 <code class="inl">Scheduler.cpp:275</code> 调 <code class="inl">composite()</code>（<code class="inl">SurfaceFlinger.cpp:2788</code>）。这一帧做的事很聚焦：<strong>把快照和显示输出打包成 <code class="inl">CompositionRefreshArgs</code>，然后交给 CompositionEngine.present()</strong>。</p>
+
+  <div class="code">
+    <div class="code-h"><span class="fn">SurfaceFlinger.cpp:2788</span><span class="cp">CompositeResultsPerDisplay SurfaceFlinger::composite(...)</span></div>
+<pre>compositionengine::<span class="fn2">CompositionRefreshArgs</span> refreshArgs;               <span class="cm">// 2796</span>
+refreshArgs.powerCallback = <span class="kw">this</span>;
+
+<span class="cm">// ① 收集 outputs：物理显示(frameTargeters) + 虚拟显示</span>
+<span class="kw">for</span> (<span class="kw">const auto&amp;</span> [id, targeter] : frameTargeters) {
+    <span class="kw">if</span> (<span class="kw">const auto</span> display = <span class="fn2">getCompositionDisplayLocked</span>(id))
+        refreshArgs.outputs.<span class="fn2">push_back</span>(display);                      <span class="cm">// 2806</span>
+    refreshArgs.frameTargets.<span class="fn2">try_emplace</span>(id, &amp;targeter-&gt;<span class="fn2">target</span>());
+}
+<span class="kw">if</span> (display-&gt;<span class="fn2">isVirtual</span>()) refreshArgs.outputs.<span class="fn2">push_back</span>(...);      <span class="cm">// 2818</span>
+
+<span class="cm">// ② 填充各类 flag</span>
+refreshArgs.updatingOutputGeometryThisFrame = mVisibleRegionsDirty;          <span class="cm">// 2836</span>
+refreshArgs.updatingGeometryThisFrame = mGeometryDirty.<span class="fn2">exchange</span>(<span class="kw">false</span>) || ...; <span class="cm">// 2837</span>
+refreshArgs.devOptForceClientComposition = mDebugDisableHWC;                  <span class="cm">// 2846 调试强制 GPU 合成</span>
+refreshArgs.frameInterval = mScheduler-&gt;<span class="fn2">getNextFrameInterval</span>(...);          <span class="cm">// 2854</span>
+
+<span class="cm">// ③ 把快照搬进 refreshArgs.layers</span>
+<span class="kw">const auto</span> layers = <span class="fn2">moveSnapshotsToCompositionArgs</span>(refreshArgs, kCursorOnly); <span class="cm">// 2867</span>
+
+<span class="cm">// ④ 各 layer 合成前回调</span>
+<span class="kw">for</span> (<span class="kw">auto&amp;</span> [layer, layerFE] : layers)
+    layer-&gt;<span class="fn2">onPreComposition</span>(refreshArgs.refreshStartTime);                  <span class="cm">// 2893</span></pre>
+  </div>
+
+  <p>refreshArgs 组装完后，最终会调用合成引擎。真正的「合成决策 + 提交」在 <code class="inl">CompositionEngine.cpp:130 present()</code>：</p>
+
+  <div class="code">
+    <div class="code-h"><span class="fn">CompositionEngine.cpp:130</span><span class="cp">void CompositionEngine::present(CompositionRefreshArgs&amp; args)</span></div>
+<pre><span class="fn2">preComposition</span>(args);                                    <span class="cm">// 134</span>
+{
+    LayerFESet latchedLayers;
+    <span class="kw">for</span> (<span class="kw">const auto&amp;</span> output : args.outputs)
+        output-&gt;<span class="fn2">prepare</span>(args, latchedLayers);          <span class="cm">// 143 → 决定每层 HWC/GPU composition type</span>
+}
+
+<span class="fn2">offloadOutputs</span>(args.outputs);                            <span class="cm">// 150 → 多屏 present 可并行</span>
+ui::DisplayVector&lt;ftl::Future&lt;std::monostate&gt;&gt; presentFutures;
+<span class="kw">for</span> (<span class="kw">const auto&amp;</span> output : args.outputs)
+    presentFutures.<span class="fn2">push_back</span>(output-&gt;<span class="fn2">present</span>(args));       <span class="cm">// 154 → 真正提交给 HWC</span>
+{
+    SFTRACE_NAME(<span class="st">"Waiting on HWC"</span>);
+    <span class="kw">for</span> (<span class="kw">auto&amp;</span> future : presentFutures) future.<span class="fn2">get</span>();      <span class="cm">// 162 等 HWC 完成（会阻塞）</span>
+}
+<span class="fn2">postComposition</span>(args);                                   <span class="cm">// 165</span></pre>
+  </div>
+
+  <div class="warn"><b>性能要点：</b><code class="inl">offloadOutputs()</code>（line 150）把除「最后一个 display」外的 present 都 offload 到后台线程（<code class="inl">output-&gt;offloadPresentNextFrame()</code>, line 125），让多屏 present 并行。但主线程仍要 <code class="inl">future.get()</code> 等待——这段的耗时直接体现在掉帧 trace 上。</div>
+
+  <details class="acc"><summary>HWC / GPU 合成决策发生在哪</summary><div class="body">
+    <p>在 <code class="inl">Output::prepare()</code> / <code class="inl">OutputLayer</code> 里（<code class="inl">CompositionEngine/src/Output.cpp</code>、<code class="inl">OutputLayer.cpp</code>）。它会逐层比较 device composition 能力、透明区域、damage region 等，为每层确定 <code class="inl">Composition</code> 类型（CLIENT / DEVICE / SOLID_COLOR / CURSOR / DISPLAY_DECORATION）。调试时打开 <code class="inl">mDebugDisableHWC</code>（dumpsys）可强制全走 GPU 客户端合成做对比。</p>
+  </div></details>
+
+  <details class="acc"><summary>RenderEngine 在什么时候介入</summary><div class="body">
+    <p>当某层决定 CLIENT 合成时，SF 用 <code class="inl">RenderEngine</code>（<code class="inl">libs/renderengine/</code>，Skia GL / Ganesh Vulkan / Graphite Vulkan 多后端，见 <code class="inl">skia/*RenderEngine.cpp</code>）把这些层画到 client target buffer，再通过 <code class="inl">HWC2::Display::setClientTarget()</code>（HWC2.cpp:474）交给 HWC 与 device 层一起合成。</p>
+  </div></details>
+</section>
+
+<section id="hwc">
+  <div class="sec-h"><span class="sec-num">6</span><h2>HWC 对接：HWC2 → ComposerHal → 厂商 HAL</h2><span class="en">HWC BINDING</span></div>
+  <p>这是「软件世界」和「显示硬件」的分界。Android 15 把这块抽象成三层：<code class="inl">HWC2::Display/Layer</code>（SF 侧的便捷封装）→ <code class="inl">ComposerHal</code>（统一接口）→ <code class="inl">AidlComposerHal / HidlComposerHal</code>（具体 IPC）。接口定义在 <code class="inl">hardware/interfaces/graphics/composer/</code>。</p>
+
+  <div class="grid">
+    <div class="tile"><h4>HWComposer</h4><p class="path">DisplayHardware/HWComposer.cpp</p><p>对上层提供统一入口，<code class="inl">:627 presentAndGetReleaseFences()</code>；管理 display 生命周期、VSync、hotplug。</p></div>
+    <div class="tile gold"><h4>HWC2 (Display/Layer)</h4><p class="path">DisplayHardware/HWC2.cpp</p><p>每个 display 一个 <code class="inl">Display</code> 对象，把 setLayers/present 等转成对 <code class="inl">Composer</code> 的调用。</p></div>
+    <div class="tile red"><h4>ComposerHal</h4><p class="path">DisplayHardware/ComposerHal.cpp</p><p>抽象基类，屏蔽 AIDL/HIDL 差异，SF 只认这一层。</p></div>
+    <div class="tile green"><h4>AidlComposerHal</h4><p class="path">DisplayHardware/AidlComposerHal.cpp</p><p>AIDL 后端（Android 15 主推），<code class="inl">composer/aidl/</code> 定义接口。</p></div>
+  </div>
+
+  <div class="code">
+    <div class="code-h"><span class="fn">HWC2.cpp:421</span><span class="cp">Error HWC2::Display::present(sp&lt;Fence&gt;* outPresentFence)</span></div>
+<pre><span class="cm">// 15 上返回值已是 hal::Error（AIDL 风格），不再是老的 HWC2::Error</span>
+Error HWC2::Display::<span class="fn2">present</span>(sp&lt;Fence&gt;* outPresentFence) {
+    <span class="kw">int32_t</span> presentFenceFd = -<span class="nm">1</span>;
+    <span class="kw">auto</span> intError = mComposer.<span class="fn2">presentDisplay</span>(mId, &amp;presentFenceFd);  <span class="cm">// 424 → 到 ComposerHal</span>
+    <span class="kw">auto</span> error = <span class="kw">static_cast</span>&lt;Error&gt;(intError);
+    <span class="kw">if</span> (error != Error::NONE) <span class="kw">return</span> error;
+    *outPresentFence = sp&lt;Fence&gt;::<span class="fn2">make</span>(presentFenceFd);            <span class="cm">// 430 → present fence</span>
+    <span class="kw">return</span> Error::NONE;
+}</pre>
+  </div>
+
+  <div class="code">
+    <div class="code-h"><span class="fn">HWC2.cpp:474</span><span class="cp">setClientTarget —— GPU 合成结果的提交</span></div>
+<pre>Error HWC2::Display::<span class="fn2">setClientTarget</span>(<span class="kw">uint32_t</span> slot, <span class="kw">const sp&lt;GraphicBuffer&gt;&amp;</span> target,
+        <span class="kw">const sp&lt;Fence&gt;&amp;</span> acquireFence, Dataspace dataspace, <span class="kw">float</span> hdrSdrRatio) {
+    <span class="kw">int32_t</span> fenceFd = acquireFence-&gt;<span class="fn2">dup</span>();
+    <span class="kw">auto</span> intError = mComposer.<span class="fn2">setClientTarget</span>(mId, slot, target, fenceFd, dataspace,
+            std::vector&lt;Hwc2::IComposerClient::Rect&gt;(), hdrSdrRatio);       <span class="cm">// 480</span>
+    <span class="kw">return</span> <span class="kw">static_cast</span>&lt;Error&gt;(intError);
+}</pre>
+  </div>
+
+  <div class="tip"><b>HAL 接口版本脉络：</b><code class="inl">composer/</code> 下有 <code class="inl">aidl/</code> 和 <code class="inl">2.1 / 2.2 / 2.3 / 2.4</code>。AIDL 是新方向（稳定 AIDL + 版本化），HIDL 2.x 兼容老设备。SF 侧 <code class="inl">AidlComposerHal</code> 优先，通过 flag / HAL 服务探测决定用哪个后端。</div>
+
+  <details class="acc"><summary>一次 present 的完整 HWC 调用序列（概念）</summary><div class="body">
+    <p>一帧提交给 HWC 大致是这套调用（分散在 Output::present 与各 HWC2 方法）：</p>
+    <table>
+      <tr><th>阶段</th><th>调用</th><th>作用</th></tr>
+      <tr><td>开始帧</td><td><code>beginFrame()</code></td><td>通知 HWC 新帧开始</td></tr>
+      <tr><td>层配置</td><td><code>setLayers() / setLayerBuffer() / setLayerCompositionType()</code></td><td>告诉 HWC 每层用哪块 buffer、什么合成方式</td></tr>
+      <tr><td>决策</td><td><code>validate() / getChangedCompositionTypes()</code></td><td>HWC 反馈哪些层它愿意接，哪些要回退 GPU</td></tr>
+      <tr><td>提交</td><td><code>setClientTarget() + present()</code></td><td>提交 GPU 结果并 present，拿 present fence</td></tr>
+      <tr><td>收尾</td><td><code>getReleaseFences()</code></td><td>拿到可复用的 buffer 释放栅栏</td></tr>
+    </table>
+  </div></details>
+
+  <details class="acc"><summary>createLayer：HWC 侧图层的诞生</summary><div class="body">
+    <p><code class="inl">HWC2.cpp:139 HWC2::Display::createLayer()</code> 返回 <code class="inl">base::expected&lt;std::shared_ptr&lt;HWC2::Layer&gt;, hal::Error&gt;</code>——注意 15 用 C++ 的 expected 风格表达「成功或错误」，这比老的「输出参数 + 返回 Error」更安全。每个 SF Layer 若被 HWC 接管，就对应一个 <code class="inl">HWC2::Layer</code>（HWC2.h:343/394）。</p>
+  </div></details>
+</section>
+
+<section id="buffer">
+  <div class="sec-h"><span class="sec-num">7</span><h2>BufferQueue：帧缓冲的生产与消费</h2><span class="en">BUFFERQUEUE</span></div>
+  <p>HWC 决定了「往哪送」，但「送的这块 buffer 从哪来」是 BufferQueue 的事。App 通过 <code class="inl">BLASTBufferQueue</code> 生产图形缓冲，SF 作为消费者在 commit 阶段 <code class="inl">latch</code> 一块 buffer。这块在 <code class="inl">libs/gui/</code>，是理解「为什么有 acquire/release fence」的关键。</p>
+
+  <div class="grid">
+    <div class="tile"><h4>BufferQueueCore</h4><p class="path">libs/gui/BufferQueueCore.cpp</p><p>核心状态机：slot 数组、消费者/生产者标志、max buffer count。</p></div>
+    <div class="tile"><h4>BufferQueueProducer</h4><p class="path">libs/gui/BufferQueueProducer.cpp</p><p><code class="inl">dequeueBuffer → queueBuffer</code>，App 侧生产流程。</p></div>
+    <div class="tile gold"><h4>BufferQueueConsumer</h4><p class="path">libs/gui/BufferQueueConsumer.cpp</p><p><code class="inl">acquireBuffer → releaseBuffer</code>，SF 侧消费流程。</p></div>
+    <div class="tile green"><h4>BLASTBufferQueue</h4><p class="path">libs/gui/BLASTBufferQueue.cpp</p><p>Android 12+ 引入，把 buffer 生命周期与事务解耦，WMS 用得多。</p></div>
+  </div>
+
+  <div class="tip"><b>三个 fence 要分清：</b><span class="tag b">acquire fence</span>生产者提交时携带，消费者读取前要等它；<span class="tag g">release fence</span>消费者读完通知生产者可复用；<span class="tag r">present fence</span>HWC present 后给出，表示这一帧真的显示到屏幕了。<code class="inl">HWC2.cpp:430</code> 拿的就是 present fence。</div>
+
+  <details class="acc"><summary>latchBuffer 发生在哪个环节</summary><div class="body">
+    <p>SF 在 commit 阶段通过 <code class="inl">updateLayerSnapshots</code> → layer 的 latch 逻辑把待消费的 buffer 变成这一帧的「当前 buffer」，并把 acquire fence 传给合成引擎。合成完通过 <code class="inl">attachReleaseFenceFutureToLayer</code>（composite 里约 line 2897）把 release fence 关联回 layer，最终在 postComposition 阶段释放给生产者。这样形成闭环。</p>
+  </div></details>
+
+  <details class="acc"><summary>调试 BufferQueue 的常用手段</summary><div class="body">
+    <p><code class="inl">dumpsys SurfaceFlinger --latency &lt;layer&gt;</code> 看某层的帧时间线；<code class="inl">dumpsys SurfaceFlinger</code> 里的 layer 信息含 buffer 数量与 fence 状态。BufferQueue 出问题时（如 buffer 耗尽、fence 不释放），通常表现为「画面卡住不更新」或「生产端 dequeueBuffer 阻塞」。</p>
+  </div></details>
+</section>
+
+<section id="flow">
+  <div class="sec-h"><span class="sec-num">8</span><h2>把一帧串起来：完整时序</h2><span class="en">ONE FRAME END-TO-END</span></div>
+  <p>把前面几节拼起来，就是下面这条时序。这是整份材料最重要的图——建议合上其他章节，只靠这张图复述一遍「一帧怎么走」。</p>
+
+  <div class="mermaid-wrap">
+    <svg viewBox="0 0 860 620" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,PingFang SC,Microsoft YaHei,sans-serif">
+      <defs>
+        <marker id="ar2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#2c6ca8"/></marker>
+      </defs>
+      <!-- column headers -->
+      <g font-size="11.5" font-weight="700" fill="#1f4e79" text-anchor="middle">
+        <rect x="20" y="14" width="120" height="34" rx="7" fill="#eaf2f9"/><text x="80" y="36">HAL / 硬件</text>
+        <rect x="150" y="14" width="130" height="34" rx="7" fill="#eaf2f9"/><text x="215" y="36">Scheduler</text>
+        <rect x="290" y="14" width="150" height="34" rx="7" fill="#eaf2f9"/><text x="365" y="36">SurfaceFlinger</text>
+        <rect x="450" y="14" width="150" height="34" rx="7" fill="#eaf2f9"/><text x="525" y="36">CompositionEngine</text>
+        <rect x="610" y="14" width="115" height="34" rx="7" fill="#eaf2f9"/><text x="667" y="36">RenderEngine</text>
+        <rect x="735" y="14" width="105" height="34" rx="7" fill="#eaf2f9"/><text x="787" y="36">HWC2/HAL</text>
+      </g>
+      <!-- lifelines -->
+      <g stroke="#d5cec3" stroke-dasharray="4 4">
+        <line x1="80" y1="48" x2="80" y2="600"/><line x1="215" y1="48" x2="215" y2="600"/>
+        <line x1="365" y1="48" x2="365" y2="600"/><line x1="525" y1="48" x2="525" y2="600"/>
+        <line x1="667" y1="48" x2="667" y2="600"/><line x1="787" y1="48" x2="787" y2="600"/>
+      </g>
+      <!-- step 1 -->
+      <rect x="24" y="66" width="112" height="34" rx="6" fill="#fdf8ec" stroke="#e6c96b"/>
+      <text x="80" y="80" text-anchor="middle" font-size="10.5" fill="#7a5c00">硬件 VSync</text>
+      <text x="80" y="93" text-anchor="middle" font-size="9" fill="#8a97a3">timestamp</text>
+      <line x1="80" y1="100" x2="355" y2="122" stroke="#2c6ca8" stroke-width="1.6" marker-end="url(#ar2)"/>
+      <text x="200" y="108" font-size="9.5" fill="#4a5a6a">onComposerHalVsync (:2263)</text>
+      <!-- step 2 -->
+      <rect x="300" y="124" width="130" height="32" rx="6" fill="#eaf6ef" stroke="#2e7d52"/>
+      <text x="365" y="144" text-anchor="middle" font-size="10.5" fill="#2e7d52">addResyncSample</text>
+      <line x1="365" y1="156" x2="220" y2="176" stroke="#2c6ca8" stroke-width="1.6" marker-end="url(#ar2)"/>
+      <text x="270" y="170" font-size="9.5" fill="#4a5a6a">重同步</text>
+      <!-- step 3 -->
+      <rect x="150" y="180" width="130" height="34" rx="6" fill="#eaf2f9" stroke="#2c6ca8"/>
+      <text x="215" y="195" text-anchor="middle" font-size="10.5" fill="#1f4e79">scheduleFrame</text>
+      <text x="215" y="208" text-anchor="middle" font-size="9" fill="#8a97a3">决定本帧时机</text>
+      <!-- step 4 -->
+      <line x1="215" y1="214" x2="355" y2="238" stroke="#2c6ca8" stroke-width="1.6" marker-end="url(#ar2)"/>
+      <text x="270" y="230" font-size="9.5" fill="#4a5a6a">回调 doFrame</text>
+      <rect x="300" y="240" width="130" height="34" rx="6" fill="url(#g1)"/>
+      <text x="365" y="255" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">commit() :2645</text>
+      <text x="365" y="268" text-anchor="middle" font-size="8.5" fill="#d6e4f0">锁存快照/选刷新率</text>
+      <!-- step 5 -->
+      <line x1="365" y1="274" x2="365" y2="300" stroke="#2c6ca8" stroke-width="1.6" marker-end="url(#ar2)"/>
+      <text x="375" y="290" font-size="9.5" fill="#4a5a6a">mustComposite==true</text>
+      <rect x="300" y="302" width="130" height="34" rx="6" fill="url(#g1)"/>
+      <text x="365" y="317" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">composite() :2788</text>
+      <text x="365" y="330" text-anchor="middle" font-size="8.5" fill="#d6e4f0">构建 refreshArgs</text>
+      <!-- step 6 -->
+      <line x1="430" y1="319" x2="520" y2="319" stroke="#2c6ca8" stroke-width="1.6" marker-end="url(#ar2)"/>
+      <rect x="452" y="302" width="146" height="34" rx="6" fill="#fbecea" stroke="#b03a2e"/>
+      <text x="525" y="317" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b03a2e">CE.present() :130</text>
+      <text x="525" y="330" text-anchor="middle" font-size="8.5" fill="#8a97a3">prepare → present</text>
+      <!-- step 7 GPU client composition -->
+      <line x1="570" y1="336" x2="662" y2="356" stroke="#2e7d52" stroke-width="1.6" marker-end="url(#ar2)"/>
+      <text x="600" y="348" font-size="9" fill="#2e7d52">CLIENT 层</text>
+      <rect x="612" y="358" width="110" height="32" rx="6" fill="#eaf6ef" stroke="#2e7d52"/>
+      <text x="667" y="378" text-anchor="middle" font-size="10" fill="#2e7d52">GPU 合成</text>
+      <line x1="667" y1="390" x2="667" y2="418" stroke="#2e7d52" stroke-width="1.6" marker-end="url(#ar2)"/>
+      <text x="677" y="407" font-size="9" fill="#8a97a3">client target</text>
+      <!-- step 8 present -->
+      <line x1="525" y1="336" x2="782" y2="360" stroke="#2c6ca8" stroke-width="1.6" marker-end="url(#ar2)"/>
+      <text x="640" y="345" font-size="9" fill="#4a5a6a">setClientTarget / setLayers</text>
+      <rect x="735" y="362" width="104" height="34" rx="6" fill="#eaf2f9" stroke="#1f4e79"/>
+      <text x="787" y="377" text-anchor="middle" font-size="10" font-weight="700" fill="#1f4e79">present()</text>
+      <text x="787" y="389" text-anchor="middle" font-size="8.5" fill="#8a97a3">HWC2.cpp:421</text>
+      <line x1="787" y1="396" x2="787" y2="430" stroke="#2c6ca8" stroke-width="1.6" marker-end="url(#ar2)"/>
+      <rect x="735" y="432" width="104" height="32" rx="6" fill="#fdf8ec" stroke="#e6c96b"/>
+      <text x="787" y="447" text-anchor="middle" font-size="9.5" fill="#7a5c00">present fence</text>
+      <text x="787" y="458" text-anchor="middle" font-size="8.5" fill="#8a97a3">→ 屏幕</text>
+      <!-- step 9 wait -->
+      <line x1="787" y1="464" x2="530" y2="490" stroke="#2c6ca8" stroke-width="1.6" marker-end="url(#ar2)"/>
+      <rect x="452" y="492" width="146" height="32" rx="6" fill="#fbecea" stroke="#b03a2e"/>
+      <text x="525" y="507" text-anchor="middle" font-size="10" fill="#b03a2e">future.get() 等 HWC</text>
+      <text x="525" y="519" text-anchor="middle" font-size="8.5" fill="#8a97a3">postComposition</text>
+      <!-- step 10 release -->
+      <line x1="365" y1="336" x2="365" y2="556" stroke="#8a97a3" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ar2)"/>
+      <rect x="290" y="558" width="150" height="34" rx="6" fill="#fff" stroke="#d5cec3"/>
+      <text x="365" y="573" text-anchor="middle" font-size="10.5" fill="#4a5a6a">endFrame / release fence</text>
+      <text x="365" y="585" text-anchor="middle" font-size="8.5" fill="#8a97a3">→ 下个 VSync 循环</text>
+
+      <text x="430" y="612" text-anchor="middle" font-size="10.5" fill="#8a97a3">主线：VSync → commit → composite → CE.present → HWC present → 等待 → endFrame</text>
+    </svg>
+    <div class="cap">图 2 · Android 15 一帧完整时序（从硬件 VSync 到屏幕显示）</div>
+  </div>
+
+  <div class="ok"><b>复述检验：</b>能否不看图说出这七步——① HAL 上报 VSync；② SF onComposerHalVsync 喂 Scheduler 重同步；③ scheduleFrame 决定时机；④ commit 锁存快照、选刷新率；⑤ composite 构建 refreshArgs；⑥ CE prepare/present，GPU 合成 client 层；⑦ HWC2.present 送屏拿 fence，等 HWC 后 endFrame。能说全，主干就通了。</div>
+</section>
+
+<section id="cheat">
+  <div class="sec-h"><span class="sec-num">9</span><h2>速查表</h2><span class="en">CHEAT SHEET</span></div>
+
+  <p style="font-weight:700;color:var(--brand);margin-top:4px">核心文件 / 方法 / 行号</p>
+  <table>
+    <tr><th>环节</th><th>方法 / 类</th><th>文件 : 行号</th></tr>
+    <tr><td>进程入口</td><td><code>main()</code></td><td><span class="loc">main_surfaceflinger.cpp:80</span></td></tr>
+    <tr><td>初始化</td><td><code>SurfaceFlinger::init()</code></td><td><span class="loc">SurfaceFlinger.cpp:897</span></td></tr>
+    <tr><td>主循环</td><td><code>SurfaceFlinger::run()</code></td><td><span class="loc">SurfaceFlinger.cpp:585</span></td></tr>
+    <tr><td>VSync 入口</td><td><code>onComposerHalVsync()</code></td><td><span class="loc">SurfaceFlinger.cpp:2263</span></td></tr>
+    <tr><td>调度请求</td><td><code>scheduleCommit()</code></td><td><span class="loc">SurfaceFlinger.cpp:2241</span></td></tr>
+    <tr><td>调度闭环</td><td><code>commit()</code> / <code>composite()</code></td><td><span class="loc">Scheduler.cpp:241 / 275</span></td></tr>
+    <tr><td>锁存</td><td><code>SurfaceFlinger::commit()</code></td><td><span class="loc">SurfaceFlinger.cpp:2645</span></td></tr>
+    <tr><td>合成</td><td><code>SurfaceFlinger::composite()</code></td><td><span class="loc">SurfaceFlinger.cpp:2788</span></td></tr>
+    <tr><td>合成引擎</td><td><code>CompositionEngine::present()</code></td><td><span class="loc">CompositionEngine.cpp:130</span></td></tr>
+    <tr><td>HWC 提交</td><td><code>HWC2::Display::present()</code></td><td><span class="loc">HWC2.cpp:421</span></td></tr>
+    <tr><td>client target</td><td><code>HWC2::Display::setClientTarget()</code></td><td><span class="loc">HWC2.cpp:474</span></td></tr>
+    <tr><td>release fences</td><td><code>HWComposer::presentAndGetReleaseFences()</code></td><td><span class="loc">HWComposer.cpp:627</span></td></tr>
+    <tr><td>建层</td><td><code>HWC2::Display::createLayer()</code></td><td><span class="loc">HWC2.cpp:139</span></td></tr>
+  </table>
+
+  <p style="font-weight:700;color:var(--brand);margin-top:24px">目录职责</p>
+  <table>
+    <tr><th>目录</th><th>职责</th></tr>
+    <tr><td><code>FrontEnd/</code></td><td>请求态图层、事务处理、快照构建（RequestedLayerState / LayerSnapshot / TransactionHandler / LayerLifecycleManager）</td></tr>
+    <tr><td><code>Scheduler/</code></td><td>VSync 建模与帧调度（EventThread / VSyncReactor / FrameTargeter / MessageQueue）</td></tr>
+    <tr><td><code>CompositionEngine/</code></td><td>合成决策与输出（Output / OutputLayer / prepare / present）</td></tr>
+    <tr><td><code>Display/</code> <code>DisplayDevice.*</code></td><td>显示设备抽象、display mode 控制</td></tr>
+    <tr><td><code>DisplayHardware/</code></td><td>HWC 对接（HWComposer / HWC2 / ComposerHal / Aidl+HidlComposerHal）</td></tr>
+    <tr><td><code>libs/renderengine/</code></td><td>GPU 合成后端（Skia GL / Ganesh / Graphite Vulkan）</td></tr>
+    <tr><td><code>libs/gui/</code></td><td>BufferQueue / Choreographer / DisplayEventReceiver 等客户端基础</td></tr>
+    <tr><td><code>hardware/interfaces/graphics/composer/</code></td><td>Composer HAL 接口定义（aidl / HIDL 2.1~2.4）</td></tr>
+  </table>
+</section>
+
+<section id="lab">
+  <div class="sec-h"><span class="sec-num">10</span><h2>调试验证：把源码和运行时对上</h2><span class="en">DEBUG &amp; VERIFY</span></div>
+  <p>源码读懂后，用这些手段在真机/模拟器上验证。命令基于 ADB + Perfetto，配合你惯用的掉帧归因流程。</p>
+
+  <div class="card">
+    <h3><span class="dot"></span>常用 dumpsys / 命令</h3>
+    <table>
+      <tr><th>命令</th><th>看什么</th></tr>
+      <tr><td><code>dumpsys SurfaceFlinger</code></td><td>display 状态、layer 树、HWC 能力、各 layer 的 composition type、buffer/fence 信息</td></tr>
+      <tr><td><code>dumpsys SurfaceFlinger --latency &lt;layer&gt;</code></td><td>某层的帧时间线（三个时间戳），算实际帧率与抖动</td></tr>
+      <tr><td><code>dumpsys SurfaceFlinger --frametimeline</code></td><td>FrameTimeline 最近帧的 expected/present 时间</td></tr>
+      <tr><td><code>adb shell setprop debug.sf.disable_hwc_composition 1</code></td><td>强制 GPU 合成（对应 <code>mDebugDisableHWC</code>），用于对比 HWC 问题</td></tr>
+      <tr><td><code>Perfetto: android_surface_flinger + graphics</code></td><td>抓 commit/composite/present 各段耗时，定位掉帧在哪一环</td></tr>
+    </table>
+  </div>
+
+  <div class="code">
+    <div class="code-h"><span class="fn">trace 关键点</span><span class="cp">对应源码里的 SFTRACE</span></div>
+<pre><span class="cm">// 在 Perfetto 里搜这些 slice name，直接映射到源码函数：</span>
+commit          <span class="cm">→ SurfaceFlinger::commit()          (SFTRACE_NAME :2650)</span>
+composite       <span class="cm">→ SurfaceFlinger::composite()       (:2794)</span>
+Waiting on HWC  <span class="cm">→ CompositionEngine::present()      (CE.cpp:158)</span>
+onComposerHalVsync <span class="cm">→ onComposerHalVsync()              (:2279)</span>
+LayerLifecycleManager:commitChanges <span class="cm">→ (:2627)</span></pre>
+  </div>
+
+  <div class="tip"><b>验证方法：</b>改一处源码 → 加 <code class="inl">ALOGD/SFTRACE</code> → 重新编译刷机/模拟器 → Perfetto 抓一帧 → 看 slice 顺序是否与「图 2」一致。能对上，说明你理解的主干是对的；对不上，就是认知盲点所在。</div>
+
+  <details class="acc"><summary>掉帧归因时重点看哪几段</summary><div class="body">
+    <p>按 commit 里的判断顺序：① <code class="inl">didMissFrame()</code>（:2652，有没有已经 miss）；② <code class="inl">wouldBackpressureHwc()</code>（:2677，HWC 是否背压）；③ <code class="inl">Waiting on HWC</code>（CE.cpp:158，present 阻塞耗时）；④ App 侧 Choreographer 与 BufferQueue 的 dequeue/queue。四段一比，就能把掉帧定位到 App / SF / HWC 哪一方。</p>
+  </div></details>
+</section>
+
+<section id="pitfall">
+  <div class="sec-h"><span class="sec-num">11</span><h2>踩坑清单</h2><span class="en">PITFALLS</span></div>
+
+  <div class="warn"><b>坑 1 · 拿老架构笔记直接套。</b>网上大量 SF 教程基于 AOSP 10，讲 <code class="inl">onMessageReceived</code> / INVALIDATE / REFRESH / <code class="inl">handleMessageRefresh</code>。本快照里这些函数已不存在——主循环在 Scheduler，状态在 FrontEnd。别再 <code class="inl">grep handleMessageRefresh</code> 找半天。</div>
+
+  <div class="warn"><b>坑 2 · 以为 SF 自己在跑 while 循环。</b><code class="inl">SurfaceFlinger::run()</code> 只有一行 <code class="inl">mScheduler-&gt;run()</code>。找帧驱动逻辑要去 Scheduler.cpp，不要死磕 SurfaceFlinger.cpp 全文。</div>
+
+  <div class="warn"><b>坑 3 · commit 不等于合成。</b>commit 只锁存状态 + 判断 <code class="inl">mustComposite</code>。当事务为空、无图层变化时它返回 false，Scheduler 跳过 composite。调试「为什么不合成」先看 <code class="inl">mMustComposite</code> 和 <code class="inl">updateLayerSnapshots</code> 的返回值。</div>
+
+  <div class="warn"><b>坑 4 · HWC 返回值类型变了。</b>早期是 <code class="inl">HWC2::Error</code>，本快照是 <code class="inl">hal::Error</code>（AIDL 风格），<code class="inl">createLayer()</code> 甚至用 <code class="inl">base::expected&lt;...&gt;</code>。写 patch 时别按老签名套。</div>
+
+  <div class="warn"><b>坑 5 · 混淆三种 fence。</b>acquire（等生产完成）/ release（通知可复用）/ present（已上屏）用途不同。HWC2.cpp:430 拿的是 present fence；把它当 release fence 用会导致 buffer 复用错乱、画面撕裂。</div>
+
+  <div class="warn"><b>坑 6 · 忽略 AIDL/HIDL 双后端。</b>15 上 <code class="inl">AidlComposerHal</code> 与 <code class="inl">HidlComposerHal</code> 并存，由 flag/HAL 探测决定。跟厂商 HAL 联调时先确认走的是哪条后端，否则看的接口定义都不对。</div>
+
+  <div class="ok"><b>避坑总原则：</b>本页所有行号都来自本地快照 <code class="inl">D:\framework\aosps</code>。源码一旦演进（哪怕同 15 的不同 r 版本），行号会漂移。定位依赖「类名 + 方法名 + 文件」，行号只作当时的快速跳转锚点。</div>
+
+  <details class="acc"><summary>继续深入的推荐路线</summary><div class="body">
+    <p>主干通了之后，按兴趣深入：</p>
+    <ul style="padding-left:22px;font-size:14px;line-height:1.95">
+      <li><b>刷新率 / VRR</b>：<code>VSyncModulator / VsyncConfiguration / RefreshRateSelector / FrameRateOverrideMappings</code>（都在 Scheduler/）</li>
+      <li><b>事务与生命周期</b>：<code>FrontEnd/TransactionHandler.cpp</code> + <code>LayerLifecycleManager.cpp</code></li>
+      <li><b>合成决策细节</b>：<code>CompositionEngine/src/Output.cpp</code>、<code>OutputLayer.cpp</code>、<code>planner/</code></li>
+      <li><b>HAL 侧实现</b>：<code>hardware/interfaces/graphics/composer/aidl/</code> 与厂商的 <code>composer HAL</code> 实现（本快照只含接口，不含厂商实现）</li>
+      <li><b>内核显示链路</b>：<code>kernel_common/drivers/gpu/drm/</code>（DRM/KMS 驱动）</li>
+    </ul>
+  </div></details>
+</section>
+</main>
+
+<footer>
+  <p><b>SurfaceFlinger / HWC · Android 15 核心代码学习</b></p>
+  <p>所有行号基于本地快照 <code>D:\framework\aosps</code>，源码演进后请重新核对 · WorkBuddy ⚡</p>
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  var prog=document.getElementById('prog');
+  var links=[].slice.call(document.querySelectorAll('#navlinks a'));
+  var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'));}).filter(Boolean);
+  function onScroll(){
+    var h=document.documentElement;
+    var pct=h.scrollTop/(h.scrollHeight-h.clientHeight||1)*100;
+    prog.style.width=pct+'%';
+    var cur=0;
+    secs.forEach(function(s,i){ if(s.getBoundingClientRect().top<=140) cur=i; });
+    links.forEach(function(a,i){ a.classList.toggle('on',i===cur); });
+  }
+  window.addEventListener('scroll',onScroll,{passive:true}); onScroll();
+
+  var toast=document.getElementById('toast'),tt;
+  function showToast(m){toast.textContent=m;toast.classList.add('show');clearTimeout(tt);tt=setTimeout(function(){toast.classList.remove('show');},1800);}
+
+  document.getElementById('expandAll').addEventListener('click',function(){
+    var ds=[].slice.call(document.querySelectorAll('details.acc'));
+    var anyClosed=ds.some(function(d){return !d.open;});
+    ds.forEach(function(d){d.open=anyClosed;});
+    showToast(anyClosed?'已展开全部详解':'已收起全部详解');
+  });
+  document.getElementById('printBtn').addEventListener('click',function(){window.print();});
+  document.addEventListener('keydown',function(e){
+    if(e.altKey && e.key.toLowerCase()==='a'){e.preventDefault();document.getElementById('expandAll').click();}
+  });
+})();
+</script>
+</body>
+</html>

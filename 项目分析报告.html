@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AOSP Android 15 项目分析报告</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#1e293b; --panel2:#273549; --line:#334155;
+    --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --green:#4ade80;
+    --amber:#fbbf24; --red:#f87171; --purple:#a78bfa;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;line-height:1.7;padding:40px 16px}
+  .wrap{max-width:1080px;margin:0 auto}
+  header.top{border-bottom:1px solid var(--line);padding-bottom:24px;margin-bottom:32px}
+  .tag{display:inline-block;background:rgba(56,189,248,.12);color:var(--accent);border:1px solid rgba(56,189,248,.3);border-radius:999px;padding:4px 14px;font-size:13px;letter-spacing:.5px;margin-bottom:14px}
+  h1{font-size:32px;font-weight:800;letter-spacing:.5px}
+  .sub{color:var(--muted);margin-top:8px;font-size:15px}
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:28px 0}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .stat .num{font-size:28px;font-weight:800;color:var(--accent)}
+  .stat .lbl{color:var(--muted);font-size:13px;margin-top:2px}
+  h2{font-size:22px;font-weight:700;margin:44px 0 14px;padding-left:12px;border-left:4px solid var(--accent)}
+  p{color:var(--text);margin:10px 0}
+  .muted{color:var(--muted)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:14px 0}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line)}
+  th{background:var(--panel2);color:var(--accent);font-weight:600}
+  tr:hover td{background:rgba(56,189,248,.05)}
+  .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600}
+  .pill.g{background:rgba(74,222,128,.12);color:var(--green)}
+  .pill.a{background:rgba(251,191,36,.12);color:var(--amber)}
+  .pill.b{background:rgba(56,189,248,.12);color:var(--accent)}
+  .pill.r{background:rgba(248,113,113,.12);color:var(--red)}
+  .pill.p{background:rgba(167,139,250,.12);color:var(--purple)}
+  code{background:#0b1220;border:1px solid var(--line);border-radius:6px;padding:2px 7px;font-family:Consolas,monospace;font-size:13px;color:#7dd3fc}
+  pre{background:#0b1220;border:1px solid var(--line);border-radius:10px;padding:16px 18px;overflow:auto;font-size:13px;line-height:1.6;color:#a5f3fc}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  ul{margin:8px 0 8px 22px}
+  li{margin:5px 0}
+  .warn{background:rgba(248,113,113,.07);border:1px solid rgba(248,113,113,.28);border-radius:12px;padding:16px 18px;margin:14px 0;color:#fecaca}
+  .note{background:rgba(56,189,248,.06);border:1px solid rgba(56,189,248,.24);border-radius:12px;padding:16px 18px;margin:14px 0;color:#bae6fd}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <span class="tag">AOSP · ANDROID 15 · PROJECT ANALYSIS</span>
+  <h1>AOSP Android 15 源码项目分析报告</h1>
+  <p class="sub">工作目录 <code>d:\framework\aosps</code> · 快照时间跨度 2025-06 ~ 2026-07 · 报告日期 2026-08-26</p>
+</header>
+
+<div class="stat-grid">
+  <div class="stat"><div class="num">5</div><div class="lbl">核心源码模块</div></div>
+  <div class="stat"><div class="num">16.0万+</div><div class="lbl">源码文件总数</div></div>
+  <div class="stat"><div class="num">≈3.2 GB</div><div class="lbl">磁盘占用</div></div>
+  <div class="stat"><div class="num">API 35</div><div class="lbl">Android 15 (VANILLA_ICE_CREAM)</div></div>
+  <div class="stat"><div class="num">6.15</div><div class="lbl">Common kernel 版本</div></div>
+</div>
+
+<h2>1. 项目概述</h2>
+<p>这是一个 <b>Android 15（AOSP）平台源码</b>的本地镜像快照，非完整 AOSP 全量仓库，而是精选了 <b>框架、原生库、硬件抽象、系统核心与内核</b> 五大平台基础组件的核心源码。用于源码阅读、系统机制分析、驱动/HAL 开发与定制研究。</p>
+<div class="note">已确认版本归属：framework 中 <code>VERSION_CODES.VANILLA_ICE_CREAM = 35</code>，即 <b>Android 15（API 35）</b>；common kernel 版本为 <code>6.15.0</code>。</div>
+
+<h2>2. 模块构成</h2>
+<table>
+  <tr><th>模块</th><th>中间目录</th><th>对应 AOSP 仓库</th><th>文件数</th><th>体积</th><th>职责</th></tr>
+  <tr><td><b>frameworks_base_15</b></td><td>framework15/</td><td>frameworks/base</td><td>53,233</td><td>1,566 MB</td><td>Android 应用框架、系统服务、核心 Java API</td></tr>
+  <tr><td><b>kernel_common</b></td><td>kernels/</td><td>kernel/common (GKI)</td><td>87,700</td><td>1,471 MB</td><td>通用内核 6.15，GKI/驱动</td></tr>
+  <tr><td><b>android_hardware</b></td><td>interfaces/ · libhardware/</td><td>hardware/interfaces · hardware/libhardware</td><td>14,168</td><td>75 MB</td><td>HAL 接口定义 (HIDL/AIDL) 与 C 层硬件库</td></tr>
+  <tr><td><b>platform_frameworks_native</b></td><td>—</td><td>frameworks/native</td><td>3,914</td><td>39 MB</td><td>Native 层：Binder、SurfaceFlinger、Input、Vulkan 等</td></tr>
+  <tr><td><b>platform_system_core</b></td><td>systemcore/</td><td>system/core</td><td>1,868</td><td>12 MB</td><td>init、属性服务、libutils、debuggerd 等系统底层</td></tr>
+</table>
+
+<h2>3. 版本与时间线</h2>
+<table>
+  <tr><th>Commit</th><th>时间</th><th>内容</th></tr>
+  <tr><td><code>8e3ed277d</code></td><td>2025-06-05</td><td>首个提交（初始化仓库）</td></tr>
+  <tr><td><code>ecbb78c3c</code></td><td>2025-06-05</td><td>引入 system/core</td></tr>
+  <tr><td><code>2e58c0b8c</code></td><td>2025-06-05</td><td>引入 frameworks/base（Android 15）</td></tr>
+  <tr><td><code>918d51426</code></td><td>2025-06-06</td><td>引入 common kernel（6.15）</td></tr>
+  <tr><td><code>577809b2d</code> / <code>a0cc01c03</code></td><td>2025-06-12</td><td>上传文件 / 引入 frameworks/native</td></tr>
+  <tr><td><code>10dac0c72</code></td><td>2026-07-22</td><td>更新 hardware（最近一次改动）</td></tr>
+</table>
+
+<h2>4. 子系统划分</h2>
+<div class="grid2">
+  <div class="card">
+    <span class="pill a">框架层</span>
+    <p class="muted" style="margin-top:10px">frameworks/base 提供 Android 应用框架与系统服务：Activity/Service、Binder、PackageManager、SystemUI、SettingsProvider、媒体框架 Java 层等。参考仓库根目录的架构图（<code>57881b0bff….png</code>）。</p>
+  </div>
+  <div class="card">
+    <span class="pill b">原生层</span>
+    <p class="muted" style="margin-top:10px">frameworks/native 涵盖 SurfaceFlinger（图形合成）、Input 输入、GUI、Vulkan 与 Binder C++ 实现。是连接 Java 框架与 HAL 的关键层次。</p>
+  </div>
+  <div class="card">
+    <span class="pill p">硬件抽象层</span>
+    <p class="muted" style="margin-top:10px">hardware/interfaces 含 camera、audio、graphics、keymaster、neuralnetworks、bluetooth、biometrics、nfc 等完整 HAL（HIDL/AIDL）；libhardware 为 C 层标准硬件库。</p>
+  </div>
+  <div class="card">
+    <span class="pill r">系统核心</span>
+    <p class="muted" style="margin-top:10px">system/core 含 init 进程、属性系统 property_service、libutils/libcutils、debuggerd、fs_mgr（分区挂载）、healthd、fastboot、rootdir 等平台最底层。</p>
+  </div>
+</div>
+
+<h2>5. 规模与构成启示</h2>
+<p>文件集中在两大模块：<b>内核（8.77 万文件）</b> 与 <b>framework（5.3 万文件）</b>，二者合计占全部源码的约 88%。HAL、native、system/core 三个相对轻量的模块是连接操作系统与硬件的桥梁层，适宜作为系统机制研读的切入点。</p>
+
+<h2>6. 相对完整 AOSP 的差异（缺失项）</h2>
+<div class="warn">
+  <b>注意：本仓库并非完整 AOSP 顶层树。</b> 缺少以下会在完整源码树中出现的关键部分：
+  <ul>
+    <li><code>build/</code>、<code>prebuilts/</code> —— 顶层 Soong/Blueprint 构建系统与预编译工具链（无法直接整体 <code>make</code>）</li>
+    <li><code>external/</code>、<code>art/</code>、<code>packages/apps/</code> —— 第三方库、ART 运行时、系统应用</li>
+    <li>各模块 wrapper 目录名（frameworks_base_15 等）并非标准 AOSP 路径名</li>
+  </ul>
+  五个子目录均为普通目录而非 git submodule，但顶层 git 以「每模块一次提交」的方式管理快照。
+</div>
+
+<h2>7. 使用与研究方向建议</h2>
+<table>
+  <tr><th>目标</th><th>推荐入口</th></tr>
+  <tr><td>系统服务 / 框架机制</td><td><code>framework15/core/java/android/os</code>、<code>framework15/services</code></td></tr>
+  <tr><td>Binder IPC</td><td><code>frameworks_native/libs/binder</code></td></tr>
+  <tr><td>图形显示链路</td><td><code>frameworks_native/services/surfaceflinger</code></td></tr>
+  <tr><td>HAL / 驱动对接</td><td><code>android_hardware/interfaces/*/aidl</code>、<code>android_hardware/libhardware</code></td></tr>
+  <tr><td>init / 属性 / 底层引导</td><td><code>systemcore/init</code>、<code>systemcore/property_service</code>、<code>systemcore/rootdir</code></td></tr>
+  <tr><td>内核 / 驱动 / GKI</td><td><code>kernels/drivers</code>、<code>kernels/arch</code></td></tr>
+</table>
+
+</div>
+</body>
+</html>
