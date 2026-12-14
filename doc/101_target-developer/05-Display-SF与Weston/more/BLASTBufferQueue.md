@@ -1,13 +1,42 @@
-我先用本地源码确认 BLASTBufferQueue 的实现位置和关键方法，再讲清它要解决的本质问题。
-找到了 native 与 Java 两侧实现。现在读取核心逻辑与 AOSP 源码注释，确认"目的"的官方表述与实现手段。
-读取核心的 `acquireNextBufferLocked` 完整实现和头文件里的架构注释，确认 BLAS  ثلاث字母全称与"为什么能合并事务"的机制。
-读取头文件顶部的架构注释（BLAST 全称与设计动因通常在那里），以及 `onFrameAvailable` 回调如何驱动"buffer 与事务合并"。
-
-
+# BLASTBufferQueue（BBQ）源码剖析
 
 **结论先行**：BLASTBufferQueue（下称 BBQ，Android 12 引入）的核心目的只有一句——**把"buffer 提交"与"SurfaceControl 事务（位置/尺寸/变换/crop 等）"合并进同一笔事务，一次性原子提交给 SurfaceFlinger**，从而消除旧架构中两者分两次 Binder 上报导致的帧错位（buffer 变了但 geometry 还是上一帧），并顺带把背压与 buffer 生命周期收归客户端控制。
 
-> 源码基线：native 侧 `android_frameworks_native/libs/gui/BLASTBufferQueue.cpp`（16.0 单仓，行号实测），Java 侧 `android_frameworks_base_seventeen/graphics/java/android/graphics/BLASTBufferQueue.java`。A15 机制同构。
+> 源码基线：native 侧 `platform_frameworks_native/libs/gui/BLASTBufferQueue.cpp`（本机 AOSP 15 树，1477 行；行号以 15 实测为准，见下方对照表）。Java 侧 `frameworks_base_15/framework15/graphics/java/android/graphics/BLASTBufferQueue.java`。机制上 14/15/16 同构，仅行号随版本偏移。
+>
+> **AOSP15 行号对照表**（15 树实测，正文若写 16.0 值按此映射）：
+>
+> | 锚点 | 16.0 实测 | AOSP15 |
+> |------|-----------|--------|
+> | `BLASTBufferItemConsumer` 创建（initialize 区） | `:230-235` | `:200-205` |
+> | `setFrameAvailableListener(this)` | `:243` | `:220` |
+> | `BufferReleaseChannel::open` | `:240` | `:240` |
+> | `mQueuedBufferTrace`（Perfetto 标签） | `:241` | `:218` |
+> | `setDequeueTimeout(MAX)` | `:238` | `:212` |
+> | `setMaxDequeuedBufferCount(2)` | `:261` | `:272` |
+> | `eEnableBackpressure` 置位 | `:323` | `:299-300` |
+> | 头文件 one-way 注释 | `:330-331` | `.h:308` |
+> | `transactionCallback` | `:416` | `:394` |
+> | `acquireNextBufferLocked` 定义 | `:590` | `:565` |
+> | `acquireBuffer()` 调用 | `:623` | `:598/:754` |
+> | `t->setBuffer()` + geometry | `:690-710` | `:664-690` |
+> | `mSyncTransaction` 复用（getAndClearBuffer） | `:777-781` | `:777-781` |
+> | `t->setApplyToken(mApplyToken).apply(false, true)` | `:749` | `:725` |
+> | `makeReleaseBufferCallbackThunk` | `:676` | `:463` |
+> | `releaseBufferCallback` | `:112` | `:479` |
+> | `onFrameAvailable` | `:794` | `:764` |
+> | `syncNextTransaction` | `:902` | `:872` |
+> | `stopContinuousSyncTransaction` | `:911` | `:892` |
+> | `mergePendingTransactions` | `:1075` | `:1056` |
+> | `BBQBufferQueueCore` 定义 | `:1338` 区 | `:1163` |
+> | `BBQBufferQueueProducer::connect`（异步 listener） | `:1236` | `:1194` |
+> | `BBQBufferQueueProducer::query` | `:1271` | `:1228` |
+> | `waitForBufferRelease` | `:1279` | `:1232` |
+> | `BufferReleaseReader::readBlocking` | `:1294` | `:1415` |
+> | `releaseBufferCallback`（Backpressure 回收） | `:1308` | `:479-488` |
+> | `createBufferQueue` | `:1329` | `:1272` |
+> | 三件套创建（Core/Producer/Consumer + setAllowExtraAcquire） | `:1338/1341/1346/1347` | `:1278/1284/1288/1289` |
+> | `AsyncProducerListener` | `:1242` | `:1134-1139` |
 
 ---
 
@@ -69,22 +98,6 @@ BBQ 相当于在客户端进程里放了一个**适配器**：对外暴露 `IGra
 | 调试 trace       | `BBQ_TRACE` 宏 `:130`，Perfetto 里搜 `QueuedBuffer - <name>BLAST#<id>`（`:241`） |
 
 ---
-
-需要继续拆哪一块？可选：① `syncNextTransaction` 与 WMShell 同步事务的完整调用链；② 背压（backpressure）与 `maxDequeuedBufferCount` 的帧率影响；③ 与旧 `GLConsumer` 架构的逐项对比。
-
-
-
-
-
----
-
-
-
-
-
-这次要给出两者**如何合作**的完整调用链。我先核对 BBQ 内部 producer 的 `queueBuffer` 包装实现——这是链条的起点。
-找到关键适配类 `BBQBufferQueueProducer` 和自定义 `createBufferQueue`。读取它们，确认 App 侧 `queueBuffer` 如何进入 BBQ。
-现在链条证据齐全。给出 BufferQueue 与 BBQ 合作的完整调用链。
 
 **结论先行**：BufferQueue 与 BLASTBufferQueue 是**嵌套合作**关系——BBQ 内部完整创建了一套 BufferQueue（`core + producer + consumer`），BufferQueue 负责"buffer 状态机 + fence"这段标准流程，BBQ 负责在 BufferQueue 的消费者回调点（`onFrameAvailable`）**劫持 buffer 并翻译成 SurfaceFlinger 事务**。两者不是并列，而是"BBQ 包着 BufferQueue"。
 
@@ -155,4 +168,3 @@ BufferQueueProducer::queueBuffer() 通知 frame available
 
 一句话记忆：**BufferQueue 管"buffer 怎么流转"，BBQ 管"流转到终点后怎么变成一次屏幕提交"**；接缝就在 `onFrameAvailable()` 这一行回调。
 
-要不要我把 `onFrameAvailable()`（`:794-890`）逐行展开，看它如何处理 sync transaction 与连续 acquire 的分支？
