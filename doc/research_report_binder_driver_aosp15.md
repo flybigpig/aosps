@@ -118,6 +118,246 @@ AOSP 15（`:3846`）代码**逐字相同**。接收侧回传同样只拷协议�
 
 ---
 
+### 3.5 核心源码逐段注释（新增）
+
+> 本节全部代码取自本机真实源码，注释为逐行中文标注。目标：让"用户态发 BC、内核态投递 BR"的闭环可以直接照着代码读下来。
+
+### 3.5.1 用户态 `talkWithDriver()` —— 唯一系统调用出口
+
+> 文件：`platform_frameworks_native/libs/binder/IPCThreadState.cpp:1160-1230`
+> 作用：把 `mOut` 里的 BC 命令 + `mIn` 读缓冲打包成 `binder_write_read`，一次 `ioctl(BINDER_WRITE_READ)` 同时完成"发请求 + 收回复"。
+
+```cpp
+status_t IPCThreadState::talkWithDriver(bool doReceive)
+{
+    if (mProcess->mDriverFD < 0) {
+        return -EBADF;                        // 驱动未 open，直接失败
+    }
+
+    binder_write_read bwr;                    // 内核 ioctl 的标准参数结构
+
+    // 读缓冲是否已空？决定本次是否需要真正读数据
+    const bool needRead = mIn.dataPosition() >= mIn.dataSize();
+
+    // 关键决策：若 read buffer 还有未处理数据且调用方要求读，
+    // 则本次不写任何 BC 命令（先消化完 mIn 再说）
+    const size_t outAvail = (!doReceive || needRead) ? mOut.dataSize() : 0;
+
+    bwr.write_size = outAvail;                // 要发给内核的命令字节数
+    bwr.write_buffer = (uintptr_t)mOut.data();// 命令缓冲区（BC_TRANSACTION 等）
+
+    // 只有 doReceive 且 mIn 为空时，才分配读缓冲区给内核回填
+    if (doReceive && needRead) {
+        bwr.read_size = mIn.dataCapacity();   // 读容量
+        bwr.read_buffer = (uintptr_t)mIn.data();
+    } else {
+        bwr.read_size = 0;                    // 不读：内核本次不投递 BR
+        bwr.read_buffer = 0;
+    }
+
+    // ...（日志分支略）...
+
+    // 没有任何要做的，直接返回（避免空 ioctl 打扰内核）
+    if ((bwr.write_size == 0) && (bwr.read_size == 0)) return NO_ERROR;
+
+    bwr.write_consumed = 0;                   // 内核回写：已消费的写字节数
+    bwr.read_consumed = 0;                    // 内核回写：已填充的读字节数
+    status_t err;
+    // ... 下方即 ioctl(mDriverFD, BINDER_WRITE_READ, &bwr) ...
+}
+```
+
+### 3.5.2 用户态 `case BR_SPAWN_LOOPER` —— 被动接受内核扩容指令
+
+> 文件：`IPCThreadState.cpp:1580-1584`
+> 语义：**内核判定线程不足时下发 BR_SPAWN_LOOPER，用户态只是执行者**。`false` 表示非主线程 → 新线程入池后发 `BC_REGISTER_LOOPER`。
+
+```cpp
+case BR_SPAWN_LOOPER:
+    mProcess->spawnPooledThread(false);       // 派生一个非主线程的 PoolThread
+    break;
+```
+
+> 配套实现 `ProcessState::spawnPooledThread(bool isMain)`（`ProcessState.cpp:425-441`）：
+
+```cpp
+void ProcessState::spawnPooledThread(bool isMain)
+{
+    if (mThreadPoolStarted) {                 // 线程池已启动才允许派发
+        String8 name = makeBinderThreadName();
+        ALOGV("Spawning new pooled thread, name=%s\n", name.c_str());
+        sp<Thread> t = sp<PoolThread>::make(isMain);  // PoolThread 封装了线程入口
+        t->run(name.c_str());                 // 启动原生线程，进入 loop
+        mKernelStartedThreads++;              // 计数：内核请求启动的线程数
+    }
+    // TODO 注释（源码自带）：若 startThreadPool 由非主线程调用，
+    // 内核可能误判已请求线程数，导致额外线程无法派生 → 潜在死锁
+}
+```
+
+### 3.5.3 内核 `binder_thread_write()` —— BC 命令分派（15 侧锚点）
+
+> 文件：`kernel_common/kernels/drivers/android/binder.c:4455-4495`
+> 对应：用户态 `joinThreadPool` 写入的 `BC_ENTER_LOOPER` / `BC_REGISTER_LOOPER`。
+
+```c
+case BC_REGISTER_LOOPER:                      // 衍生线程注册（非主线程入池）
+    binder_debug(BINDER_DEBUG_THREADS,
+             "%d:%d BC_REGISTER_LOOPER\n", proc->pid, thread->pid);
+    binder_inner_proc_lock(proc);             // 取内锁保护 proc 级线程状态
+    if (thread->looper & BINDER_LOOPER_STATE_ENTERED) {
+        // 已注册过的线程再次 ENTER：标记 INVALID 并上报用户态错误
+        thread->looper |= BINDER_LOOPER_STATE_INVALID;
+        binder_user_error("%d:%d ERROR: BC_REGISTER_LOOPER called after BC_ENTER_LOOPER\n", ...);
+    } else if (proc->requested_threads == 0) {
+        // 内核根本没请求过线程却注册：同样非法
+        thread->looper |= BINDER_LOOPER_STATE_INVALID;
+        binder_user_error("%d:%d ERROR: BC_REGISTER_LOOPER called without request\n", ...);
+    } else {
+        proc->requested_threads--;            // 消费一个"请求名额"
+        proc->requested_threads_started++;    // 记录已启动线程数
+    }
+    thread->looper |= BINDER_LOOPER_STATE_REGISTERED;  // 最终置 REGISTERED
+    binder_inner_proc_unlock(proc);
+    break;
+
+case BC_ENTER_LOOPER:                         // 主线程注册（isMain=true）
+    binder_debug(...);
+    if (thread->looper & BINDER_LOOPER_STATE_REGISTERED) {
+        // 与 REGISTER 互斥：不能先 REGISTER 再 ENTER
+        thread->looper |= BINDER_LOOPER_STATE_INVALID;
+        binder_user_error("%d:%d ERROR: BC_ENTER_LOOPER called after BC_REGISTER_LOOPER\n", ...);
+    }
+    thread->looper |= BINDER_LOOPER_STATE_ENTERED;    // 置 ENTERED
+    break;
+```
+
+> 核心逻辑：**`requested_threads` 计数是内核与用户态的"协议票据"**——内核投递 `BR_SPAWN_LOOPER` 时 `++`，用户态发 `BC_REGISTER_LOOPER` 时 `--`。两边计数必须严格对齐，否则线程池会膨胀或停滞。
+
+### 3.5.4 内核 `binder_thread_read()` —— BR 投递与扩容判定（15 侧锚点）
+
+> 文件：`binder.c:5195-5290`
+> 作用：把事务从 `todo` 队列取出，组装 `BR_TRANSACTION` 协议头回传给用户态；并在 `done:` 处判断是否下发 `BR_SPAWN_LOOPER`。
+
+```c
+        trd->data_size = t->buffer->data_size;        // 数据体长度
+        trd->offsets_size = t->buffer->offsets_size;  // offsets 表长度
+        trd->data.ptr.buffer = t->buffer->user_data;  // ★ 数据体直接指向共享映射区
+        trd->data.ptr.offsets = trd->data.ptr.buffer + ALIGN(t->buffer->data_size, sizeof(void *));
+
+        tr.secctx = t->security_ctx;                  // 安全上下文（LSM）
+        if (t->security_ctx) {
+            cmd = BR_TRANSACTION_SEC_CTX;             // 有 secctx 则换命令码
+            trsize = sizeof(tr);
+        }
+        if (put_user(cmd, (uint32_t __user *)ptr)) {  // 写命令码（4 字节）
+            ...
+            return -EFAULT;
+        }
+        ptr += sizeof(uint32_t);
+        if (copy_to_user(ptr, &tr, trsize)) {         // 只拷协议头，不拷数据体
+            ...
+            return -EFAULT;
+        }
+        ...
+        t->buffer->allow_user_free = 1;               // 用户态读取后允许释放缓冲
+        if (cmd != BR_REPLY && !(t->flags & TF_ONE_WAY)) {
+            // 同步调用：把事务压入调用者线程的 transaction_stack（等待 reply）
+            binder_inner_proc_lock(thread->proc);
+            t->to_parent = thread->transaction_stack;
+            t->to_thread = thread;
+            thread->transaction_stack = t;
+            binder_inner_proc_unlock(thread->proc);
+        } else {
+            binder_free_transaction(t);               // one-way：读完后直接释放
+        }
+        break;
+    }
+
+done:
+    *consumed = ptr - buffer;                         // 回写消费字节数
+    binder_inner_proc_lock(proc);
+    if (proc->requested_threads == 0 &&               // ① 内核没有未完成的扩容请求
+        list_empty(&thread->proc->waiting_threads) && // ② 没有线程在等待工作
+        proc->requested_threads_started < proc->max_threads &&  // ③ 未达用户态上限
+        (thread->looper & (BINDER_LOOPER_STATE_REGISTERED | BINDER_LOOPER_STATE_ENTERED))) {
+        // ④ 当前线程已在池中（否则用户态无法派发新线程）
+        proc->requested_threads++;
+        binder_inner_proc_unlock(proc);
+        binder_debug(BINDER_DEBUG_THREADS, "%d:%d BR_SPAWN_LOOPER\n", ...);
+        if (put_user(BR_SPAWN_LOOPER, (uint32_t __user *)buffer))  // 投递扩容指令
+            return -EFAULT;
+        binder_stat_br(proc, thread, BR_SPAWN_LOOPER);
+    } else
+        binder_inner_proc_unlock(proc);
+    return 0;
+```
+
+> 四条件缺一不可：`requested_threads==0`（无在途请求）、无 waiting_threads（队列真忙）、`requested_threads_started < max_threads`（未触顶）、调用者已在池中（有资格派发）。**这四条共同实现了"内核反馈式线程池扩容"**。
+
+### 3.5.5 内核 `binder_transaction()` —— 一次拷贝调用点（15 侧锚点）
+
+> 文件：`binder.c:3544-3560`（offsets 表拷贝，调用点 `:3551`）；数据体本体拷贝在 `:3846`。
+> 作用：发送方用户态数据 → 接收方共享映射区（一次拷贝）。offsets 表与数据体分两处拷贝。
+
+```c
+    t->buffer->debug_id = t->debug_id;
+    t->buffer->transaction = t;                       // 反向指针：buffer → transaction
+    t->buffer->target_node = target_node;             // 目标节点引用
+    t->buffer->clear_on_free = !!(t->flags & TF_CLEAR_BUF); // one-way 清缓冲标志
+    trace_binder_transaction_alloc_buf(t->buffer);
+
+    if (binder_alloc_copy_user_to_buffer(
+                &target_proc->alloc,                  // 目标进程的分配器
+                t->buffer,
+                ALIGN(tr->data_size, sizeof(void *)), // 数据体之后（对齐）放 offsets
+                (const void __user *)(uintptr_t)tr->data.ptr.offsets,
+                tr->offsets_size)) {                  // 拷贝 offsets 表（小数据）
+        binder_user_error("%d:%d got transaction with invalid offsets ptr\n", ...);
+        return_error = BR_FAILED_REPLY;
+    }
+    // ...（下方还有第二处 binder_alloc_copy_user_to_buffer 拷贝数据体本体）...
+```
+
+> **"一次拷贝"的精髓**：数据体经 `binder_alloc_copy_user_to_buffer` 从发送方用户态直接拷入接收方 `mmap` 映射区；接收方读取时 `trd->data.ptr.buffer` 直接指向该映射地址（见 3.5.4），**不再发生第二次用户态拷贝**。接收侧只回传协议头（`copy_to_user(ptr, &tr, trsize)`，`binder.c:5229`）。
+
+### 3.5.6 内核 `binder_ioctl()` —— 总入口分派（15 侧锚点）
+
+> 文件：`binder.c:5906-5940`
+> 作用：所有用户态 ioctl 的统一入口，先取线程再按命令分派。
+
+```c
+static long binder_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
+{
+    int ret;
+    struct binder_proc *proc = filp->private_data;   // file→proc 绑定（open 时设置）
+    struct binder_thread *thread;
+    void __user *ubuf = (void __user *)arg;
+
+    binder_selftest_alloc(&proc->alloc);             // 分配器自检（调试用）
+    trace_binder_ioctl(cmd, arg);                    // ftrace 事件
+
+    ret = wait_event_interruptible(binder_user_error_wait,
+            binder_stop_on_user_error < 2);          // 全局错误熔断：超过 2 次挂起
+    if (ret) goto err_unlocked;
+
+    thread = binder_get_thread(proc);                // ★ 首次调用时创建 binder_thread
+    if (thread == NULL) { ret = -ENOMEM; goto err; }
+
+    switch (cmd) {
+    case BINDER_WRITE_READ:                          // 事务读写（BC/BR 全走这里）
+        ret = binder_ioctl_write_read(filp, arg, thread);
+        ...
+    case BINDER_SET_MAX_THREADS: {                   // 设置线程池上限
+        u32 max_threads;
+        if (copy_from_user(&max_threads, ubuf, sizeof(max_threads))) {
+            ...
+```
+
+> 对应关系：**`BINDER_WRITE_READ` → `binder_ioctl_write_read()` → `binder_thread_write()`（`:5592`） + `binder_thread_read()`（`:5605`）**，一次 ioctl 完成收发。
+
+---
+
 ## 四、用户态线程池 ↔ 内核 binder 驱动衔接（核心新增）
 
 这是把此前 `research_report_binder_threadpool_startup.md`（用户态）与本报告（内核态）缝合起来的部分。
