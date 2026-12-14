@@ -49,6 +49,13 @@ using ::android::internal::Stability;
 
 namespace android {
 
+// ============================================================================
+// Perfetto 追踪宏定义
+// 三种构建变体的行为差异：
+//   - VENDORSERVICEMANAGER (hwservicemanager): 无追踪，避免 vendor 分区依赖
+//   - __ANDROID_RECOVERY__ (recovery 模式): 无追踪，recovery 环境精简化
+//   - 默认 (system servicemanager): 完整 Perfetto 追踪，用于性能分析
+// ============================================================================
 #if defined(VENDORSERVICEMANAGER) || defined(__ANDROID_RECOVERY__)
 #define SM_PERFETTO_TRACE_FUNC(...)
 #else
@@ -66,17 +73,33 @@ constexpr uint32_t kProtoApexName = perfetto_protos_AndroidTrackEvent_apex_name_
 
 #endif // !(defined(VENDORSERVICEMANAGER) || defined(__ANDROID_RECOVERY__))
 
+// 判断 UID 是否属于 isolated (隔离) 应用进程
+// Android 中 isolated 进程用于 WebView/插件等沙箱场景，其 app ID 范围为
+// [AID_ISOLATED_START, AID_ISOLATED_END]。这些进程权限极低，
+// 默认不能访问大多数系统服务（除非服务显式设置 allowIsolated=true）
 bool is_multiuser_uid_isolated(uid_t uid) {
+    // multiuser_get_app_id: 从多用户 UID 中提取 app ID（去掉用户偏移）
     uid_t appid = multiuser_get_app_id(uid);
     return appid >= AID_ISOLATED_START && appid <= AID_ISOLATED_END;
 }
 
 #ifndef VENDORSERVICEMANAGER
 
+// ============================================================================
+// VINTF (Vendor Interface) Manifest 查询基础设施
+// VINTF manifest 定义了设备上声明的 HAL 服务，是 Android OTA 兼容性保证的核心。
+// servicemanager 利用 VINTF 实现两个安全策略：
+//   1. 服务注册时检查：需要 VINTF 声明的服务必须在 manifest 中存在
+//   2. 服务查找时检查：accessor 模式允许透明代理
+// ============================================================================
+
 struct ManifestWithDescription {
     std::shared_ptr<const vintf::HalManifest> manifest;
-    const char* description;
+    const char* description;  // 仅用于日志："device" 或 "framework"
 };
+
+// 获取设备上所有 VINTF manifest（设备 manifest + 框架 manifest）
+// recovery 模式只使用 recovery manifest
 static std::vector<ManifestWithDescription> GetManifestsWithDescription() {
 #ifdef __ANDROID_RECOVERY__
     auto vintfObject = vintf::VintfObjectRecovery::GetInstance();
@@ -96,7 +119,9 @@ static std::vector<ManifestWithDescription> GetManifestsWithDescription() {
 #endif
 }
 
-// func true -> stop search and forEachManifest will return true
+// 遍历所有 manifest（device + framework），对每个执行 func
+// func 返回 true 时立即停止遍历（短路语义）
+// 用于在所有 manifest 中查找某服务声明，找到即停
 static bool forEachManifest(const std::function<bool(const ManifestWithDescription&)>& func) {
     for (const ManifestWithDescription& mwd : GetManifestsWithDescription()) {
         if (mwd.manifest == nullptr) {
@@ -110,15 +135,24 @@ static bool forEachManifest(const std::function<bool(const ManifestWithDescripti
     return false;
 }
 
+// Native HAL 服务名格式：package/instance（如 "vibrator/1"）
 static std::string getNativeInstanceName(const vintf::ManifestInstance& instance) {
     return instance.package() + "/" + instance.instance();
 }
 
+// AIDL HAL 服务名解析辅助结构
+// AIDL 服务名格式：some.package.foo.IFoo/default
+//   package = "some.package.foo"   (包名)
+//   iface   = "IFoo"               (接口名，最后一个 . 到 / 之间)
+//   instance = "default"            (实例名，/ 之后)
 struct AidlName {
     std::string package;
     std::string iface;
     std::string instance;
 
+    // 从完整服务名中解析出 package/iface/instance 三元组
+    // 例如 "android.hardware.light.ILight/default" =>
+    //   package="android.hardware.light", iface="ILight", instance="default"
     static bool fill(const std::string& name, AidlName* aname, bool logError) {
         size_t firstSlash = name.find('/');
         size_t lastDot = name.rfind('.', firstSlash);
@@ -137,10 +171,19 @@ struct AidlName {
     }
 };
 
+// AIDL HAL 服务名格式：package.iface/instance（如 "android.hardware.light.ILight/default"）
 static std::string getAidlInstanceName(const vintf::ManifestInstance& instance) {
     return instance.package() + "." + instance.interface() + "/" + instance.instance();
 }
 
+// 检查服务名是否在 VINTF manifest 中声明
+// 这是 Android 安全策略的关键环节：
+//   - 对于标记为 requiresVintfDeclaration 的服务，必须在 manifest 中声明才能注册
+//   - 这确保了设备上的 HAL 实现与声明一致，是 OTA 兼容性保证的基础
+// 查找逻辑：
+//   1. 先尝试按 Native HAL 格式 (package/instance) 查找
+//   2. 再尝试按 AIDL HAL 格式 (package.iface/instance) 查找
+//   3. AIDL 未找到时，会额外列出同 package.iface 下的所有可用实例（用于调试日志）
 static bool isVintfDeclared(const Access::CallingContext& ctx, const std::string& name) {
     NativeName nname;
     if (NativeName::fill(name, &nname)) {
@@ -198,6 +241,9 @@ static bool isVintfDeclared(const Access::CallingContext& ctx, const std::string
     return found;
 }
 
+// 查询该服务是否由某个可更新 APEX 模块提供
+// 返回 APEX 名称（如 "com.android.hardware.vibrator"）或 nullopt
+// 这用于 APEX 更新时的服务生命周期管理
 static std::optional<std::string> getVintfUpdatableApex(const std::string& name) {
     NativeName nname;
     if (NativeName::fill(name, &nname)) {
@@ -237,6 +283,8 @@ static std::optional<std::string> getVintfUpdatableApex(const std::string& name)
     return updatableViaApex;
 }
 
+// 反向查询：给定 APEX 名称，返回该 APEX 可更新的所有服务名
+// 用于 APEX 更新/回滚时批量处理关联的服务
 static std::vector<std::string> getVintfUpdatableNames(const std::string& apexName) {
     std::vector<std::string> names;
 
@@ -258,6 +306,10 @@ static std::vector<std::string> getVintfUpdatableNames(const std::string& apexNa
     return names;
 }
 
+// 查询 VINTF manifest 中为该服务声明的 accessor（访问代理）名称
+// accessor 模式：客户端请求服务 A，但 manifest 声明 A 的 accessor 是 B，
+// 则 servicemanager 返回 B 的 binder 而非 A 的 binder。
+// 典型场景：HAL 接口升级迁移，新接口代理旧接口的实现
 static std::optional<std::string> getVintfAccessorName(const std::string& name) {
     AidlName aname;
     if (!AidlName::fill(name, &aname, false)) return std::nullopt;
@@ -277,6 +329,9 @@ static std::optional<std::string> getVintfAccessorName(const std::string& name) 
     return accessor;
 }
 
+// 查询 VINTF manifest 中声明的远程连接信息 (IP + Port)
+// 用于 device-on-device 架构，即服务不在本地设备上，而在远程设备上
+// 通过 IP:Port 进行跨设备 Binder 通信
 static std::optional<ConnectionInfo> getVintfConnectionInfo(const std::string& name) {
     AidlName aname;
     if (!AidlName::fill(name, &aname, true)) return std::nullopt;
@@ -306,6 +361,11 @@ static std::optional<ConnectionInfo> getVintfConnectionInfo(const std::string& n
     }
 }
 
+// 查询某接口（如 "android.hardware.light.ILight"）在 VINTF manifest 中声明的所有实例名
+// 返回实例名列表（如 ["default", "secondary"]）
+// 支持两种格式：
+//   - 无点号 → 按 Native HAL package 查找
+//   - 有点号 → 按 AIDL 接口 (package.iface) 查找
 static std::vector<std::string> getVintfInstances(const std::string& interface) {
     size_t lastDot = interface.rfind('.');
     if (lastDot == std::string::npos) {
@@ -339,6 +399,10 @@ static std::vector<std::string> getVintfInstances(const std::string& interface) 
     return ret;
 }
 
+// 检查服务是否满足 VINTF 声明要求
+// 仅当 binder 的 stability level 要求 VINTF 声明时才检查
+// （stability level 由 Stability::requiresVintfDeclaration 判断，
+//   vendor/system 级别的服务需要，app 级别不需要）
 static bool meetsDeclarationRequirements(const Access::CallingContext& ctx,
                                          const sp<IBinder>& binder, const std::string& name) {
     if (!Stability::requiresVintfDeclaration(binder)) {
