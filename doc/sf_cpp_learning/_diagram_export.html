@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+*{margin:0;padding:0}
+body{background:#ffffff;padding:24px;font-family:"Microsoft YaHei",sans-serif}
+svg{display:block}
+.th{font-size:14px;font-weight:500}
+.ts{font-size:12px;font-weight:400}
+.box{fill:#f4f5f7;stroke:#d0d3d8}
+.c-teal rect{fill:#e6f4f1;stroke:#3aa189}
+.c-teal .th,.c-teal .ts{fill:#1c6b5c}
+.c-coral rect{fill:#fdece9;stroke:#e07a6d}
+.c-coral .th,.c-coral .ts{fill:#a33d30}
+.arr{stroke:#9aa0a6;stroke-width:1.5}
+text{fill:#202124}
+</style></head><body>
+<svg viewBox="0 0 680 348" width="680" height="348" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#9aa0a6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>
+<g><rect class="box" x="250" y="40" width="180" height="56" rx="8" stroke-width="0.5"/><text class="th" x="340" y="58" text-anchor="middle" dominant-baseline="central">接口析构策略</text><text class="ts" x="340" y="78" text-anchor="middle" dominant-baseline="central" fill="#5f6368">三种设计差异</text></g>
+<line class="arr" x1="340" y1="96" x2="130" y2="156" marker-end="url(#arrowhead)"/>
+<line class="arr" x1="340" y1="96" x2="340" y2="156" marker-end="url(#arrowhead)"/>
+<line class="arr" x1="340" y1="96" x2="550" y2="156" marker-end="url(#arrowhead)"/>
+<g class="c-teal"><rect x="40" y="156" width="180" height="56" rx="8" stroke-width="0.5"/><text class="th" x="130" y="174" text-anchor="middle" dominant-baseline="central">public 虚析构</text><text class="ts" x="130" y="194" text-anchor="middle" dominant-baseline="central">virtual ~I() = default;</text></g>
+<g class="c-coral"><rect x="250" y="156" width="180" height="56" rx="8" stroke-width="0.5"/><text class="th" x="340" y="174" text-anchor="middle" dominant-baseline="central">protected 非虚析构</text><text class="ts" x="340" y="194" text-anchor="middle" dominant-baseline="central">~I() = default;</text></g>
+<g><rect class="box" x="460" y="156" width="180" height="56" rx="8" stroke-width="0.5"/><text class="th" x="550" y="174" text-anchor="middle" dominant-baseline="central">protected 虚析构</text><text class="ts" x="550" y="194" text-anchor="middle" dominant-baseline="central" fill="#5f6368">virtual ~I() = default;</text></g>
+<line class="arr" x1="130" y1="212" x2="130" y2="272" marker-end="url(#arrowhead)"/>
+<line class="arr" x1="340" y1="212" x2="340" y2="272" marker-end="url(#arrowhead)"/>
+<line class="arr" x1="550" y1="212" x2="550" y2="272" marker-end="url(#arrowhead)"/>
+<g class="c-teal"><rect x="40" y="272" width="180" height="56" rx="8" stroke-width="0.5"/><text class="th" x="130" y="290" text-anchor="middle" dominant-baseline="central">允许 delete 基类指针</text><text class="ts" x="130" y="310" text-anchor="middle" dominant-baseline="central">派生析构先执行，无泄漏</text></g>
+<g class="c-coral"><rect x="250" y="272" width="180" height="56" rx="8" stroke-width="0.5"/><text class="th" x="340" y="290" text-anchor="middle" dominant-baseline="central">编译期拦截 delete</text><text class="ts" x="340" y="310" text-anchor="middle" dominant-baseline="central">从源头禁止 UB</text></g>
+<g><rect class="box" x="460" y="272" width="180" height="56" rx="8" stroke-width="0.5"/><text class="th" x="550" y="290" text-anchor="middle" dominant-baseline="central">外部不可 delete</text><text class="ts" x="550" y="310" text-anchor="middle" dominant-baseline="central" fill="#5f6368">派生内部可多态删除</text></g>
+</svg></body></html>
