@@ -43,8 +43,11 @@ int main() {
     int x = 10;
     int& ref = x;       // 引用：别名，必须初始化，不可改绑
     int* ptr = &x;      // 指针：地址，可为空、可改指
+    std::printf("初始 x=%d\n", x);
     ref = 20;           // 通过引用改原值
-    *ptr = 30;          // 通过指针改原值
+    std::printf("ref=20 后 x=%d\n", x);   // 观测点：证明引用赋值生效
+    *ptr = 30;          // 通过指针改原值，覆盖前值
+    std::printf("*ptr=30 后 x=%d\n", x);  // 观测点：证明覆盖发生
     std::printf("x=%d ref=%d *ptr=%d\n", x, ref, *ptr);
 
     std::puts("=== 4. 范围 for 与值/引用遍历 ===");
