@@ -526,7 +526,343 @@ LayerLifecycleManager:commitChanges     → (:2627)
 
 ---
 
-## 12. 继续深入
+## 12. waitMessage：SF 主线程的休眠与唤醒
+
+> **主干定位**：`SurfaceFlinger::run()`(:585) → `Scheduler::run()`(:198) → `waitMessage()`(:148)。
+> SF 主线程**不是忙等**，而是睡死在 `pollOnce(-1)`，完全靠消息唤醒。这是理解 Perfetto 里 SF 线程 idle 间隙、掉帧"为什么这帧没及时起来"的入口。
+
+### 12.1 唤醒链全景
+
+```mermaid
+flowchart LR
+    subgraph SRC["唤醒源"]
+        V["VSync 定时回调<br/>vsyncCallback :59"]
+        B["binder / 事务<br/>postMessage :170"]
+        C["配置请求<br/>scheduleConfigure :178"]
+    end
+    Q["mLooper 消息队列"]
+    W{{"waitMessage :148<br/>pollOnce(-1) 睡死"}}
+    H["handleMessage :44"]
+    F["onFrameSignal :204"]
+    K["commit :241 / composite :275"]
+    S["干完一帧，再睡回 pollOnce"]
+    SRC --> Q -->|sendMessage / wake| W -->|醒来并派发回调| H --> F --> K --> S
+    S -.-> W
+```
+
+### 12.2 waitMessage 本体（`MessageQueue.cpp:148-168`）
+
+```cpp
+// Scheduler/MessageQueue.cpp:148-168  （注释为解析补充）
+void MessageQueue::waitMessage() {
+    do {
+        IPCThreadState::self()->flushCommands();   // ① 先把 binder 待发命令刷出去
+        int32_t ret = mLooper->pollOnce(-1);        // ② 无限阻塞，线程睡死在这里
+        switch (ret) {
+            case Looper::POLL_WAKE:                // 被 wake() 唤醒
+            case Looper::POLL_CALLBACK:            // 有 handler 回调被派发
+                continue;
+            case Looper::POLL_ERROR:
+                ALOGE("Looper::POLL_ERROR");
+                continue;
+            case Looper::POLL_TIMEOUT:             // timeout (should not happen)
+                continue;
+            default:                               // should not happen
+                ALOGE("Looper::pollOnce() returned unknown status %d", ret);
+                continue;
+        }
+    } while (true);
+}
+```
+
+**逐点注释：**
+
+| 点 | 代码 | 为什么 |
+|---|---|---|
+| ② | `pollOnce(-1)` | 超时 `-1` = 无限等待。无消息时不占 CPU，睡在内核 epoll/futex 上——这是 SF 功耗友好的根本。 |
+| switch | 全部 `continue` | **最容易误解处**：真正干活不在 waitMessage 里。`pollOnce()` 内部已把注册到 Looper 的 `MessageHandler` 回调同步派发完，返回值只告诉你"为何醒"。故一律不关心、回炉继续睡。 |
+| ① | `flushCommands()` 在循环内 | 每次醒来先刷 binder 驱动里 pending 的 reply/命令。SF 是 binder 服务端，事务回应要借这个机会发出去；放阻塞前保证不遗漏。 |
+
+### 12.3 三条唤醒源
+
+| 来源 | 入口 | 用途 |
+|---|---|---|
+| **VSync 定时回调** | `vsyncCallback()` :59 → `dispatchFrame()` :32 | 主路径：到点出帧，走 commit/composite |
+| **binder / 事务** | `postMessage()` :170 / `postMessageDelayed()` :174 | App 建 Surface、设事务等请求 |
+| **配置请求** | `scheduleConfigure()` :178 | 热插拔、显示模式变更后重配置 |
+
+### 12.4 与 `run()` 的闭环
+
+```cpp
+// Scheduler.cpp:198
+void Scheduler::run() {
+    while (true) {
+        waitMessage();   // = mMessageQueue->waitMessage()，睡死等唤醒
+    }
+}
+```
+
+`SurfaceFlinger::run()` → `Scheduler::run()` → `waitMessage()`，主线程生命周期就是"睡 → 被唤醒 → 干一帧 → 再睡"的无限循环。
+
+---
+
+## 13. Handler 唤醒链（对接 12 节的 `pollOnce`）
+
+> 12 节回答"在哪睡、谁叫醒"，本节回答"叫醒的那条消息是怎么投递出来的"——把上一节压缩的两个端点展开。
+
+### 13.1 内部机制图（虚线框为两图衔接点）
+
+```mermaid
+flowchart TB
+    subgraph PROD["生产者侧（定时器线程）"]
+        T["VSyncDispatchTimerQueue<br/>预测时刻到期"]
+        VC["vsyncCallback :59<br/>生成 VsyncId token"]
+        DF["dispatchFrame :32<br/>exchange(true) 去重门"]
+        SM["sendMessage :36<br/>投递消息 + wake Looper"]
+        PM["postMessage :170<br/>binder/事务支线"]
+        T --> VC --> DF --> SM
+        PM --> SM
+    end
+    J{{"衔接点：pollOnce(-1) 被唤醒"}}
+    subgraph CONS["消费侧（SF 主线程）"]
+        HM["handleMessage :44<br/>store(false) 清标记"]
+        OF["onFrameSignal :46 → Scheduler :204"]
+        CC["commit :241 / composite :275"]
+        HM --> OF --> CC
+    end
+    SM --> J --> HM
+```
+
+### 13.2 帧消息的投递与消费（`MessageQueue.cpp:32-47`）
+
+```cpp
+// Scheduler/MessageQueue.cpp:32-47  （注释为解析补充）
+void MessageQueue::Handler::dispatchFrame(VsyncId vsyncId, TimePoint expectedVsyncTime) {
+    if (!mFramePending.exchange(true)) {          // ① 去重：已有帧 pending 就不重复投递
+        mVsyncId = vsyncId;
+        mExpectedVsyncTime = expectedVsyncTime;
+        mQueue.mLooper->sendMessage(
+            sp<MessageHandler>::fromExisting(this), Message());  // ② → 唤醒 pollOnce
+    }
+}
+
+void MessageQueue::Handler::handleMessage(const Message&) {
+    mFramePending.store(false);                   // ③ 清标记，重新开门
+    mQueue.onFrameSignal(mQueue.mCompositor,
+                         mVsyncId, mExpectedVsyncTime);  // ④ 帧处理真正入口
+}
+```
+
+**注释要点：**
+
+- **① `exchange(true)` 是帧合并的门**：VSync 可能来得很密，但同一时刻只排一帧，避免消息堆积。
+- **② `sendMessage`** 就是 12 节图里"唤醒"那条线：往 Looper 队列塞消息并 wake 主线程，`pollOnce` 返回 `POLL_CALLBACK`，内部调用 `handleMessage`。
+- **③ `store(false)`** 把门重新打开，下一帧 `dispatchFrame` 才能再次投递。一清一设，就是帧节拍的心跳。
+
+### 13.3 生产源头 `vsyncCallback`（`MessageQueue.cpp:59-75`）
+
+```cpp
+// Scheduler/MessageQueue.cpp:59-75  （注释为解析补充）
+void MessageQueue::vsyncCallback(nsecs_t vsyncTime, nsecs_t targetWakeupTime, nsecs_t readyTime) {
+    SFTRACE_CALL();
+    // Trace VSYNC-sf
+    mVsync.value = (mVsync.value + 1) % 2;        // ① 计数翻转，供 trace 用
+
+    const auto expectedVsyncTime = TimePoint::fromNs(vsyncTime);
+    {
+        std::lock_guard lock(mVsync.mutex);
+        mVsync.lastCallbackTime = expectedVsyncTime;
+        mVsync.scheduledFrameTimeOpt.reset();
+    }
+
+    const auto vsyncId = VsyncId{mVsync.tokenManager->generateTokenForPredictions(
+            {targetWakeupTime, readyTime, vsyncTime})};  // ② 生成帧时间线 token
+
+    mHandler->dispatchFrame(vsyncId, expectedVsyncTime); // ③ 投递帧消息
+}
+```
+
+`vsyncCallback` 由 `onNewVsyncScheduleLocked()`(:111) 绑定到 `VSyncCallbackRegistration`，由 `VSyncDispatchTimerQueue` 的定时器线程在预测时刻回调。
+
+### 13.4 死锁规避：锁外析构（`MessageQueue.cpp:101-108`）
+
+```cpp
+// 源码原注释（MessageQueue.cpp:101-108）：oldRegistration 必须在锁外析构
+// The old registration needs to be deleted after releasing mVsync.mutex to
+// avoid deadlock. ... timerCallback sets mRunning to true, then attempts to lock
+// mVsync.mutex. But if it's already locked, the destructor has to wait until
+// mRunning is set back to false, but it won't be until mVsync.mutex is released.
+oldRegistration.reset();   // ← 必须发生在 lock_guard 作用域之外
+```
+
+这是源码里少见的**显式解释死锁规避**的地方：持锁析构 registration 会与定时器线程回调形成互等，值得读。
+
+**完整闭环：**
+
+```
+定时器线程 → vsyncCallback(:59) → dispatchFrame(:32) → sendMessage(:36)
+   → pollOnce 被唤醒 → handleMessage(:44) → onFrameSignal(:46)
+   → Scheduler::onFrameSignal(:204) → commit(:241) / composite(:275)
+```
+
+---
+
+## 14. Scheduler：Android 15 的调度中枢
+
+> 一句话：**Android 15 把"什么时候出一帧、按多少刷新率出、怎么把 VSync 分发给 App 和 SF 自己"全部从 SurfaceFlinger 抽出来，交给 Scheduler**。前两节的 `waitMessage`、Handler 唤醒链也都归它管。
+
+### 14.1 内部结构图
+
+```mermaid
+flowchart TB
+    SF["SurfaceFlinger::run :585"] --> SR["Scheduler::run :198 → waitMessage"]
+    subgraph S["Scheduler（Scheduler.h:86）"]
+        direction TB
+        A["① VSync 建模<br/>VSyncReactor / Predictor / DispatchTimerQueue"]
+        B["② 帧节奏<br/>VsyncConfiguration / VsyncModulator / FrameTargeter"]
+        C["③ 刷新率决策<br/>RefreshRateSelector / LayerHistory / FrameRateOverrideMappings"]
+        D["④ 事件分发<br/>EventThread / throttleVsync :309"]
+        E["⑤ 消息循环<br/>MessageQueue / waitMessage / Timer"]
+        F["⑥ 回调出口<br/>onFrameSignal :204"]
+    end
+    SR --> E
+    E --> F --> OUT["ICompositor → commit :241 / composite :275"]
+    HW["HWC present fence"] -->|addPresentFence :672| A
+    C --> B
+    B --> A
+```
+
+### 14.2 双重身份（`Scheduler.h:86`）
+
+```cpp
+class Scheduler : public IEventThreadCallback, android::impl::MessageQueue {
+```
+
+- **`impl::MessageQueue`** → SF 主线程的休眠/唤醒（前两节的机制来自这个基类；`using Impl::scheduleFrame` 等直接透传）。
+- **`IEventThreadCallback`** → 作为 EventThread 回调，处理 Choreographer 的 VSync 请求与 `throttleVsync`。
+
+### 14.3 构造与析构：析构顺序即正确性（`Scheduler.cpp:63-84`）
+
+```cpp
+// Scheduler.cpp:63-70 构造：装配 VSync / 调制器 / 统计
+Scheduler::Scheduler(ICompositor& compositor, ISchedulerCallback& callback, FeatureFlags features,
+                     surfaceflinger::Factory& factory, Fps activeRefreshRate, TimeStats& timeStats)
+      : android::impl::MessageQueue(compositor),
+        mFeatures(features),
+        mVsyncConfiguration(factory.createVsyncConfiguration(activeRefreshRate)),
+        mVsyncModulator(sp<VsyncModulator>::make(mVsyncConfiguration->getCurrentConfigs())),
+        mRefreshRateStats(std::make_unique<RefreshRateStats>(timeStats, activeRefreshRate)),
+        mSchedulerCallback(callback) {}
+
+// Scheduler.cpp:72-84 析构
+Scheduler::~Scheduler() {
+    // MessageQueue depends on VsyncSchedule, so first destroy it.
+    // Otherwise, MessageQueue will get destroyed after Scheduler's dtor,
+    // which will cause a use-after-free issue.
+    Impl::destroyVsync();          // ① 必须先销毁 MessageQueue 的 VSync
+
+    mDisplayPowerTimer.reset();    // ② 停定时器并等线程退出
+    mTouchTimer.reset();
+    demotePacesetterDisplay({.toggleIdleTimer = true});  // ③ 清回调（selector 可能比 Scheduler 活得久）
+}
+```
+
+> **硬核细节**：MessageQueue 依赖 VsyncSchedule，而 VsyncSchedule 是 Scheduler 的成员。默认析构顺序会让 MessageQueue 后析构、访问已释放的 schedule → **UAF**。这类"析构顺序即正确性"的注释，是读 framework 代码最该留意的。
+
+### 14.4 六大子系统与核心方法
+
+| 子系统 | 关键类 / 方法 | 位置 | 职责 |
+|---|---|---|---|
+| ① VSync 生成建模 | `initVsync` / `VSyncReactor` / `VSyncPredictor` / `VSyncDispatchTimerQueue` | :86 | 硬件样本 → 预测下一帧时刻 |
+| ② 帧节奏控制 | `VsyncConfiguration` / `modulateVsync` / `FrameTargeter` | :177 | 切刷新率时平滑相位；算 expectedPresentTime |
+| ③ 刷新率决策 | `chooseRefreshRateForContent()` | :731 | VRR：按 Layer 历史选 Hz |
+| ④ 事件分发 | `createEventThread()` / `throttleVsync()` | :356 / :309 | 向 Choreographer 分发 VSync |
+| ⑤ 消息循环定时器 | `run()` / `startTimers()` | :198 / :91 | 休眠唤醒；Touch/DisplayPower/idle timer |
+| ⑥ 回调出口 | `onFrameSignal()` | :204 | → commit(:241) / composite(:275) |
+
+`startTimers()` 里的默认 touch timer：
+
+```cpp
+// Scheduler.cpp:95-106
+const int32_t defaultTouchTimerValue =
+        FlagManager::getInstance().enable_fro_dependent_features() &&
+                sysprop::enable_frame_rate_override(true)
+        ? 200
+        : 0;                                       // 默认 200ms（开 FRO 时）
+if (const int32_t millis = set_touch_timer_ms(defaultTouchTimerValue); millis > 0) {
+    mTouchTimer.emplace("TouchTimer", std::chrono::milliseconds(millis),
+                        [this] { touchTimerCallback(TimerState::Reset); },
+                        [this] { touchTimerCallback(TimerState::Expired); });
+    mTouchTimer->start();
+}
+```
+
+### 14.5 VRR 刷新率决策（`Scheduler.cpp:731-740`）
+
+```cpp
+void Scheduler::chooseRefreshRateForContent(
+        const surfaceflinger::frontend::LayerHierarchy* hierarchy,
+        bool updateAttachedChoreographer) {
+    const auto selectorPtr = pacesetterSelectorPtr();
+    if (!selectorPtr->canSwitch()) return;         // ① 不支持切换直接返回
+
+    SFTRACE_CALL();
+
+    LayerHistory::Summary summary = mLayerHistory.summarize(*selectorPtr, systemTime());  // ② 汇总谁在播视频/游戏
+    applyPolicy(&Policy::contentRequirements, std::move(summary));                        // ③ 套策略选出目标帧率
+    // ... updateAttachedChoreographer 时再同步 Choreographer 的 render rate
+}
+```
+
+### 14.6 反馈闭环：present fence 回到预测器
+
+**（1）硬件 VSync 重同步入口（`Scheduler.cpp:659-670`）**
+
+```cpp
+bool Scheduler::addResyncSample(PhysicalDisplayId id, nsecs_t timestamp,
+                                std::optional<nsecs_t> hwcVsyncPeriodIn) {
+    const auto hwcVsyncPeriod = ftl::Optional(hwcVsyncPeriodIn).transform([](nsecs_t nanos) {
+        return Period::fromNs(nanos);
+    });
+    auto schedule = getVsyncSchedule(id);
+    if (!schedule) {
+        ALOGW("%s: Invalid display %s!", __func__, to_string(id).c_str());
+        return false;
+    }
+    return schedule->addResyncSample(TimePoint::fromNs(timestamp), hwcVsyncPeriod);  // 喂给预测器
+}
+```
+
+**（2）present fence 反馈（`Scheduler.cpp:672-691`）**
+
+```cpp
+void Scheduler::addPresentFence(PhysicalDisplayId id, std::shared_ptr<FenceTime> fence) {
+    SFTRACE_NAME(ftl::Concat(__func__, ' ', id.value).c_str());
+    const auto scheduleOpt =
+            (ftl::FakeGuard(mDisplayLock), mDisplays.get(id)).and_then([](const Display& display) {
+                return display.powerMode == hal::PowerMode::OFF
+                        ? std::nullopt
+                        : std::make_optional(display.schedulePtr);   // ① 熄屏则不反馈
+            });
+
+    if (!scheduleOpt) return;
+    const auto& schedule = scheduleOpt->get();
+
+    const bool needMoreSignals = schedule->getController().addPresentFence(std::move(fence));
+    if (needMoreSignals) {
+        schedule->enableHardwareVsync();        // ② 信号够 → 开硬件 VSync
+    } else {
+        constexpr bool kDisallow = false;
+        schedule->disableHardwareVsync(kDisallow);  // ③ 信号不够 → 关硬件 VSync，靠软件预测
+    }
+}
+```
+
+这就是 **"预测 → 出帧 → present fence 反馈 → 再预测"** 的完整自动控制回路：`addPresentFence()` 是反馈环的闭环点，controller 判断信号是否足够，决定开/关硬件 VSync。
+
+---
+
+## 15. 继续深入
 
 - **刷新率 / VRR**：`VSyncModulator / VsyncConfiguration / RefreshRateSelector / FrameRateOverrideMappings`（Scheduler/）
 - **事务与生命周期**：`FrontEnd/TransactionHandler.cpp` + `LayerLifecycleManager.cpp`
