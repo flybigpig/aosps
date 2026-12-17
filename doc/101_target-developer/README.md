@@ -1,7 +1,7 @@
 # target-developer · 车载 Android 系统开发知识库
 
 > 目标岗位：Android 系统开发 / 车载系统（AAOS）/ 系统性能优化工程师
-> 覆盖范围：安全、存储、System OS、虚拟化、Display（SF 与 Weston）、Connectivity、TBOX、HWC/GPU、Camera Driver、Audio Driver、EVS、系统性能优化、内存、Power、Android Framework
+> 覆盖范围：安全、存储、System OS、虚拟化、Display（SF 与 Weston）、Input、Connectivity、TBOX、HWC/GPU、Camera Driver、Audio Driver、EVS、系统性能优化、内存、Power、Android Framework、AMS
 > 源码基线：Android 14 (U) + GKI android14-6.1；关键机制标注 8~15 的版本差异
 
 ## 一、组织方式
@@ -19,30 +19,34 @@
 
 | 编号 | 目录 | 核心内容 | 与其他章的连接 |
 |------|------|----------|----------------|
-| 01 | `01-安全-TrustChain` | AVB、dm-verity、FBE、Keystore2/KeyMint、Gatekeeper、SELinux 精要 | 02 存储加密、03 init 启动校验、15 权限 |
-| 02 | `02-存储-Storage` | 动态分区、vold、FUSE/MediaProvider、Scoped Storage、FBE | 01 密钥、12 I/O 性能 |
+| 01 | `01-安全-TrustChain` | AVB、dm-verity、FBE、Keystore2/KeyMint、Gatekeeper、SELinux 精要 | 02 存储加密、03 init 启动校验、16 权限 |
+| 02 | `02-存储-Storage` | 动态分区、vold、FUSE/MediaProvider、Scoped Storage、FBE | 01 密钥、13 I/O 性能 |
 | 03 | `03-SystemOS` | init、属性、Zygote、system_server、Binder、APEX、logd、debuggerd | 全部章节的底座 |
-| 04 | `04-虚拟化-Virtualization` | pKVM、AVF、crosvm、microdroid、virtio/vsock | 01 隔离、12 性能 |
-| 05 | `05-Display-SF与Weston` | SurfaceFlinger、BLAST、Vsync、Weston/Wayland、DRM/KMS | 08 HWC/GPU、12 jank |
-| 06 | `06-Connectivity` | ConnectivityService、netd/eBPF、Wi-Fi、BT、RIL、VPN | 07 TBOX、14 Power |
-| 07 | `07-TBOX-车联网` | CarService/VHAL、SocketCAN、UDS、OTA、eCall/GNSS | 06 网络、11 EVS |
-| 08 | `08-HWC与GPU` | Composer HAL、gralloc/DMA-BUF、GPU 驱动栈、HWUI | 05 Display、13 内存 |
-| 09 | `09-Camera-Driver` | Camera HAL3、V4L2/media controller、Sensor、ISP/3A | 11 EVS、13 DMA-BUF |
-| 10 | `10-Audio-Driver` | AudioFlinger/Policy、Audio HAL、ASoC/DAPM、车载多区 | 07 TBOX、14 Power |
-| 11 | `11-EVS` | EVS HAL、evs_app、倒车低延迟链路 | 09 Camera、05 Display |
-| 12 | `12-Performance-系统性能` | 开机、启动、调度、jank、I/O、Perfetto | 05/08/13/14 |
-| 13 | `13-Memory-内存` | LMKD/PSI、zram、MGLRU、DMA-BUF、泄漏排查 | 08/09/12 |
-| 14 | `14-Power` | Wakelock/autosleep、Doze、Thermal、Power HAL、DVFS | 06/12/15 |
-| 15 | `15-Android-Framework` | ActivityThread/ATMS、Handler、Binder 代理、PMS、ART | 03 底座、12 启动优化 |
+| 04 | `04-虚拟化-Virtualization` | pKVM、AVF、crosvm、microdroid、virtio/vsock | 01 隔离、13 性能 |
+| 05 | `05-Display-SF与Weston` | SurfaceFlinger、BLAST、Vsync、Weston/Wayland、DRM/KMS | 09 HWC/GPU、13 jank |
+| 06 | `06-Input` | InputManager、InputReader/Dispatcher、BBQ、InputFlinger Rust FFI | 05 Display、16 Framework |
+| 07 | `07-Connectivity` | ConnectivityService、netd/eBPF、Wi-Fi、BT、RIL、VPN | 08 TBOX、15 Power |
+| 08 | `08-TBOX-车联网` | CarService/VHAL、SocketCAN、UDS、OTA、eCall/GNSS | 07 网络、12 EVS |
+| 09 | `09-HWC与GPU` | Composer HAL、gralloc/DMA-BUF、GPU 驱动栈、HWUI | 05 Display、14 内存 |
+| 10 | `10-Camera-Driver` | Camera HAL3、V4L2/media controller、Sensor、ISP/3A | 12 EVS、14 DMA-BUF |
+| 11 | `11-Audio-Driver` | AudioFlinger/Policy、Audio HAL、ASoC/DAPM、车载多区 | 08 TBOX、15 Power |
+| 12 | `12-EVS` | EVS HAL、evs_app、倒车低延迟链路 | 10 Camera、05 Display |
+| 13 | `13-Performance-系统性能` | 开机、启动、调度、jank、I/O、Perfetto | 05/09/14/15 |
+| 14 | `14-Memory-内存` | LMKD/PSI、zram、MGLRU、DMA-BUF、泄漏排查 | 09/10/13 |
+| 15 | `15-Power` | Wakelock/autosleep、Doze、Thermal、Power HAL、DVFS | 07/13/16 |
+| 16 | `16-Android-Framework` | ActivityThread/ATMS、Handler、Binder 代理、PMS、ART | 03 底座、13 启动优化 |
+| 17 | `17-AMS` | AMS/ATMS 双锁、Activity 启动链、进程/OomAdj、ANR、Broadcast 调度 | 03 底座、06 Input(ANR)、16 Framework |
 
 ## 三、推荐使用路径
 
 ```
-第一轮（2 周）：00-总览 → 03 SystemOS → 05 Display → 08 HWC/GPU
-第二轮（3 周）：01 安全 → 02 存储 → 13 内存 → 14 Power → 12 性能
-第三轮（2 周）：09 Camera → 10 Audio → 11 EVS → 06 Connectivity → 07 TBOX
-第四轮（1 周）：04 虚拟化 + 15 Android FW，补齐交叉问题
-第五轮（持续）：每章 03-面试题.md 口述复述，按“场景题”串章节
+第一轮（2 周）：00-总览 → 03 SystemOS → 05 Display → 09 HWC/GPU
+第二轮（3 周）：01 安全 → 02 存储 → 14 内存 → 15 Power → 13 性能
+第三轮（2 周）：10 Camera → 11 Audio → 12 EVS → 07 Connectivity → 08 TBOX
+第四轮（1 周）：04 虚拟化 + 16 Android FW，补齐交叉问题
+第五轮（2 周）：06 Input → 16 Android FW（InputManager 与 Framework 输入链路对照）
+第六轮（2 周）：17 AMS → 16 Android FW（启动链与 ANR 交叉对照）
+第七轮（持续）：每章 03-面试题.md 口述复述，按“场景题”串章节
 ```
 
 ## 四、约定

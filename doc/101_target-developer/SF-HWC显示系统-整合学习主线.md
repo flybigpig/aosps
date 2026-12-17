@@ -1,6 +1,6 @@
 # SF/HWC 显示系统 · 整合学习主线
 
-> 定位：把 `05-Display-SF与Weston`（SF 进程内）与 `08-HWC与GPU`（合成出口）串成一条「一帧如何上屏」的主线。
+> 定位：把 `05-Display-SF与Weston`（SF 进程内）与 `09-HWC与GPU`（合成出口）串成一条「一帧如何上屏」的主线。
 > **不重复**两份目录已有的逐节拆解；本文只做导航、串联、补缺。细节回到对应章节。
 > 基线：Android 15（`platform_frameworks_native`，本机两个 checkout 关键文件 md5 一致）；所有行号已实测核验。
 
