@@ -1,0 +1,630 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='1574.5' viewBox='0 0 1200 1574.5'>
+<rect width='1200' height='1574.5' fill='#fbfcfe'/>
+<defs><filter id='sh' x='-30%' y='-30%' width='160%' height='160%'><feDropShadow dx='0' dy='1' stdDeviation='1.4' flood-color='#1b3a57' flood-opacity='0.10'/></filter>
+<marker id='ar_eq' viewBox='0 0 10 10' refX='9.2' refY='5' markerWidth='6.6' markerHeight='6.6' orient='auto-start-reverse'><path d='M 0 0.6 L 10 5 L 0 9.4 z' fill='#2f6fa8'/></marker>
+<marker id='ar_ptr' viewBox='0 0 10 10' refX='9.2' refY='5' markerWidth='6.6' markerHeight='6.6' orient='auto-start-reverse'><path d='M 0 0.6 L 10 5 L 0 9.4 z' fill='#3f8f60'/></marker>
+<marker id='ar_idx' viewBox='0 0 10 10' refX='9.2' refY='5' markerWidth='6.6' markerHeight='6.6' orient='auto-start-reverse'><path d='M 0 0.6 L 10 5 L 0 9.4 z' fill='#c07a2a'/></marker>
+<marker id='ar_copy' viewBox='0 0 10 10' refX='9.2' refY='5' markerWidth='6.6' markerHeight='6.6' orient='auto-start-reverse'><path d='M 0 0.6 L 10 5 L 0 9.4 z' fill='#a8456b'/></marker>
+<marker id='ar_back' viewBox='0 0 10 10' refX='9.2' refY='5' markerWidth='6.6' markerHeight='6.6' orient='auto-start-reverse'><path d='M 0 0.6 L 10 5 L 0 9.4 z' fill='#7a5aa8'/></marker>
+</defs>
+<text x='24.0' y='34.0' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='18' font-weight='700' fill='#1d3b56'>Binder 字段引用图 · Android 15 / GKI 6.1</text>
+<text x='24.0' y='54.0' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='9.2' font-weight='400' fill='#5b6b7b'>字段级引用关系 · 箭头方向 = 值的流向（谁写 → 谁读）· 基于 AOSP 15 / android14-6.1 内核源码核对 · 21 张结构体卡片 / 30 条引用链路 · ★ = GKI 6.1 新增或强化</text>
+<line x1='18' y1='66' x2='1182' y2='66' stroke='#d6e1ec' stroke-width='1'/>
+<rect x='18' y='76' width='320' height='16' rx='3' fill='#e9f0f7'/>
+<text x='26.0' y='87.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='9.4' font-weight='700' fill='#2f5578'>① 用户态 libbinder</text>
+<text x='332.0' y='87.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='6.6' font-weight='400' fill='#6b7c8d' text-anchor='end'>frameworks/native/libs/binder/include/binder</text>
+<rect x='388' y='76' width='300' height='16' rx='3' fill='#e9f0f7'/>
+<text x='396.0' y='87.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='9.4' font-weight='700' fill='#2f5578'>② 内核 ABI 线格式（uapi）</text>
+<text x='682.0' y='87.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='6.6' font-weight='400' fill='#6b7c8d' text-anchor='end'>kernel/include/uapi/linux/android/binder.h</text>
+<rect x='738' y='76' width='390' height='16' rx='3' fill='#e9f0f7'/>
+<text x='746.0' y='87.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='9.4' font-weight='700' fill='#2f5578'>③ 内核驱动内部</text>
+<text x='1122.0' y='87.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='6.6' font-weight='400' fill='#6b7c8d' text-anchor='end'>drivers/android/binder_internal.h · binder_alloc.h</text>
+<rect x='18' y='96.0' width='320' height='128.5' rx='5' fill='#ffffff' stroke='#c7d4e0' stroke-width='1' filter='url(#sh)'/>
+<rect x='18' y='96.0' width='320' height='26' rx='5' fill='#f2f6fa'/>
+<rect x='18' y='119.0' width='320' height='3' fill='#f2f6fa'/>
+<text x='28.0' y='113.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='10.6' font-weight='700' fill='#1d3b56'>Parcel</text>
+<text x='330.0' y='113.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.4' font-weight='400' fill='#5c738a' text-anchor='end'>用户态 Parcel</text>
+<rect x='19' y='123.5' width='3' height='10.5' rx='1' fill='#2f6fa8'/>
+<text x='28.0' y='132.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>mData</text>
+<text x='329.0' y='132.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>uint8_t*</text>
+<text x='28.0' y='145.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>mDataSize</text>
+<text x='329.0' y='145.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>size_t</text>
+<text x='28.0' y='159.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>mDataCapacity</text>
+<text x='329.0' y='159.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>size_t</text>
+<rect x='19' y='164.0' width='3' height='10.5' rx='1' fill='#2f6fa8'/>
+<text x='28.0' y='172.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>mObjects</text>
+<text x='329.0' y='172.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_size_t*</text>
+<text x='28.0' y='186.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>mObjectsSize</text>
+<text x='329.0' y='186.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>size_t</text>
+<rect x='19' y='191.0' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='28.0' y='199.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>mOwner</text>
+<text x='329.0' y='199.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>release_func</text>
+<text x='28.0' y='213.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>mAllowFds</text>
+<text x='329.0' y='213.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>bool</text>
+<text x='330.0' y='221.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='6.4' font-weight='400' fill='#93a3b3' text-anchor='end'>Parcel.h:1325-1390</text>
+<rect x='18' y='334.5' width='320' height='128.5' rx='5' fill='#ffffff' stroke='#c7d4e0' stroke-width='1' filter='url(#sh)'/>
+<rect x='18' y='334.5' width='320' height='26' rx='5' fill='#f2f6fa'/>
+<rect x='18' y='357.5' width='320' height='3' fill='#f2f6fa'/>
+<text x='28.0' y='352.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='10.6' font-weight='700' fill='#1d3b56'>IPCThreadState</text>
+<text x='330.0' y='352.0' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.4' font-weight='400' fill='#5c738a' text-anchor='end'>TLS · 每线程</text>
+<rect x='19' y='362.0' width='3' height='10.5' rx='1' fill='#2f6fa8'/>
+<text x='28.0' y='370.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>mOut</text>
+<text x='329.0' y='370.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>Parcel</text>
+<rect x='19' y='375.5' width='3' height='10.5' rx='1' fill='#7a5aa8'/>
+<text x='28.0' y='384.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>mIn</text>
+<text x='329.0' y='384.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>Parcel</text>
+<rect x='19' y='389.0' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='28.0' y='397.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>mProcess</text>
+<text x='329.0' y='397.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>sp&lt;ProcessState&gt;</text>
+<rect x='19' y='402.5' width='3' height='10.5' rx='1' fill='#7a5aa8'/>
+<text x='28.0' y='411.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>mCallingPid</text>
+<text x='329.0' y='411.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>pid_t</text>
+<rect x='19' y='416.0' width='3' height='10.5' rx='1' fill='#7a5aa8'/>
+<text x='28.0' y='424.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>mCallingUid</text>
+<text x='329.0' y='424.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>uid_t</text>
+<rect x='19' y='429.5' width='3' height='10.5' rx='1' fill='#7a5aa8'/>
+<text x='28.0' y='438.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>mWorkSource</text>
+<text x='329.0' y='438.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>int32_t</text>
+<text x='28.0' y='451.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>mLastError</text>
+<text x='329.0' y='451.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>status_t</text>
+<text x='330.0' y='459.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='6.4' font-weight='400' fill='#93a3b3' text-anchor='end'>IPCThreadState.h:233-251</text>
+<rect x='18' y='573.0' width='320' height='115.0' rx='5' fill='#ffffff' stroke='#c7d4e0' stroke-width='1' filter='url(#sh)'/>
+<rect x='18' y='573.0' width='320' height='26' rx='5' fill='#f2f6fa'/>
+<rect x='18' y='596.0' width='320' height='3' fill='#f2f6fa'/>
+<text x='28.0' y='590.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='10.6' font-weight='700' fill='#1d3b56'>ProcessState</text>
+<text x='330.0' y='590.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.4' font-weight='400' fill='#5c738a' text-anchor='end'>每进程单例</text>
+<rect x='19' y='600.5' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='28.0' y='609.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>mDriverFD</text>
+<text x='329.0' y='609.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>int</text>
+<rect x='19' y='614.0' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='28.0' y='622.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>mVMStart</text>
+<text x='329.0' y='622.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>void*</text>
+<rect x='19' y='627.5' width='3' height='10.5' rx='1' fill='#c07a2a'/>
+<text x='28.0' y='636.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>mHandleToObject</text>
+<text x='329.0' y='636.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>Vector&lt;handle_entry&gt;</text>
+<text x='28.0' y='649.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>mMaxThreads</text>
+<text x='329.0' y='649.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>size_t</text>
+<text x='28.0' y='663.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>mCurrentThreads</text>
+<text x='329.0' y='663.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>size_t</text>
+<text x='28.0' y='676.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>mThreadPoolSeq</text>
+<text x='329.0' y='676.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>int32_t</text>
+<text x='330.0' y='684.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='6.4' font-weight='400' fill='#93a3b3' text-anchor='end'>ProcessState.h:166-193</text>
+<rect x='18' y='798.0' width='320' height='88.0' rx='5' fill='#ffffff' stroke='#c7d4e0' stroke-width='1' filter='url(#sh)'/>
+<rect x='18' y='798.0' width='320' height='26' rx='5' fill='#f2f6fa'/>
+<rect x='18' y='821.0' width='320' height='3' fill='#f2f6fa'/>
+<text x='28.0' y='815.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='10.6' font-weight='700' fill='#1d3b56'>BpBinder</text>
+<text x='330.0' y='815.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.4' font-weight='400' fill='#5c738a' text-anchor='end'>远端代理</text>
+<rect x='19' y='825.5' width='3' height='10.5' rx='1' fill='#2f6fa8'/>
+<text x='28.0' y='834.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>mHandle</text>
+<text x='329.0' y='834.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>int32_t</text>
+<text x='28.0' y='847.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>mAlive</text>
+<text x='329.0' y='847.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>int32_t</text>
+<rect x='19' y='852.5' width='3' height='10.5' rx='1' fill='#7a5aa8'/>
+<text x='28.0' y='861.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>mObitsSent</text>
+<text x='329.0' y='861.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>int32_t</text>
+<rect x='19' y='866.0' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='28.0' y='874.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>mObituaries</text>
+<text x='329.0' y='874.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>Vector&lt;Obituary&gt;*</text>
+<text x='330.0' y='882.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='6.4' font-weight='400' fill='#93a3b3' text-anchor='end'>BpBinder.h:118-132</text>
+<rect x='18' y='996.0' width='320' height='61.0' rx='5' fill='#ffffff' stroke='#c7d4e0' stroke-width='1' filter='url(#sh)'/>
+<rect x='18' y='996.0' width='320' height='26' rx='5' fill='#f2f6fa'/>
+<rect x='18' y='1019.0' width='320' height='3' fill='#f2f6fa'/>
+<text x='28.0' y='1013.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='10.6' font-weight='700' fill='#1d3b56'>BBinder</text>
+<text x='330.0' y='1013.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.4' font-weight='400' fill='#5c738a' text-anchor='end'>本地实体</text>
+<rect x='19' y='1023.5' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='28.0' y='1032.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>mExtras</text>
+<text x='329.0' y='1032.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>std::atomic&lt;Extras*&gt;</text>
+<text x='28.0' y='1045.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>mReserved1</text>
+<text x='329.0' y='1045.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>int32_t</text>
+<text x='330.0' y='1053.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='6.4' font-weight='400' fill='#93a3b3' text-anchor='end'>Binder.h:127-135</text>
+<rect x='388' y='96.0' width='300' height='115.0' rx='5' fill='#ffffff' stroke='#c7d4e0' stroke-width='1' filter='url(#sh)'/>
+<rect x='388' y='96.0' width='300' height='26' rx='5' fill='#f2f6fa'/>
+<rect x='388' y='119.0' width='300' height='3' fill='#f2f6fa'/>
+<text x='398.0' y='113.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='10.6' font-weight='700' fill='#1d3b56'>binder_write_read</text>
+<text x='680.0' y='113.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.4' font-weight='400' fill='#5c738a' text-anchor='end'>ioctl 参数</text>
+<text x='398.0' y='132.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>write_size</text>
+<text x='679.0' y='132.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_size_t</text>
+<rect x='389' y='137.0' width='3' height='10.5' rx='1' fill='#7a5aa8'/>
+<text x='398.0' y='145.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>write_consumed</text>
+<text x='679.0' y='145.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_size_t</text>
+<rect x='389' y='150.5' width='3' height='10.5' rx='1' fill='#2f6fa8'/>
+<text x='398.0' y='159.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>write_buffer</text>
+<text x='679.0' y='159.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_uintptr_t</text>
+<text x='398.0' y='172.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>read_size</text>
+<text x='679.0' y='172.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_size_t</text>
+<rect x='389' y='177.5' width='3' height='10.5' rx='1' fill='#7a5aa8'/>
+<text x='398.0' y='186.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>read_consumed</text>
+<text x='679.0' y='186.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_size_t</text>
+<rect x='389' y='191.0' width='3' height='10.5' rx='1' fill='#7a5aa8'/>
+<text x='398.0' y='199.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>read_buffer</text>
+<text x='679.0' y='199.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_uintptr_t</text>
+<text x='680.0' y='207.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='6.4' font-weight='400' fill='#93a3b3' text-anchor='end'>binder.h:224</text>
+<rect x='388' y='295.1' width='300' height='182.5' rx='5' fill='#ffffff' stroke='#c7d4e0' stroke-width='1' filter='url(#sh)'/>
+<rect x='388' y='295.1' width='300' height='26' rx='5' fill='#f2f6fa'/>
+<rect x='388' y='318.1' width='300' height='3' fill='#f2f6fa'/>
+<text x='398.0' y='312.6' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='10.6' font-weight='700' fill='#1d3b56'>binder_transaction_data</text>
+<text x='680.0' y='312.6' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.4' font-weight='400' fill='#5c738a' text-anchor='end'>★ 核心线格式</text>
+<rect x='389' y='322.6' width='3' height='10.5' rx='1' fill='#2f6fa8'/>
+<text x='398.0' y='331.3' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>target.handle</text>
+<text x='679.0' y='331.3' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>__u32</text>
+<rect x='389' y='336.1' width='3' height='10.5' rx='1' fill='#2f6fa8'/>
+<text x='398.0' y='344.8' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>target.ptr</text>
+<text x='679.0' y='344.8' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_uintptr_t</text>
+<rect x='389' y='349.6' width='3' height='10.5' rx='1' fill='#2f6fa8'/>
+<text x='398.0' y='358.3' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>cookie</text>
+<text x='679.0' y='358.3' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_uintptr_t</text>
+<text x='398.0' y='371.8' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>code</text>
+<text x='679.0' y='371.8' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>__u32</text>
+<text x='398.0' y='385.3' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>flags</text>
+<text x='679.0' y='385.3' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>__u32</text>
+<rect x='389' y='390.1' width='3' height='10.5' rx='1' fill='#7a5aa8'/>
+<text x='398.0' y='398.8' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>sender_pid</text>
+<text x='679.0' y='398.8' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>__kernel_pid_t</text>
+<rect x='389' y='403.6' width='3' height='10.5' rx='1' fill='#7a5aa8'/>
+<text x='398.0' y='412.3' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>sender_euid</text>
+<text x='679.0' y='412.3' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>__kernel_uid32_t</text>
+<text x='398.0' y='425.8' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>data_size</text>
+<text x='679.0' y='425.8' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_size_t</text>
+<text x='398.0' y='439.3' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>offsets_size</text>
+<text x='679.0' y='439.3' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_size_t</text>
+<rect x='389' y='444.1' width='3' height='10.5' rx='1' fill='#a8456b'/>
+<text x='398.0' y='452.8' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>data.ptr.buffer</text>
+<text x='679.0' y='452.8' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_uintptr_t</text>
+<rect x='389' y='457.6' width='3' height='10.5' rx='1' fill='#c07a2a'/>
+<text x='398.0' y='466.3' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>data.ptr.offsets</text>
+<text x='679.0' y='466.3' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_uintptr_t</text>
+<text x='680.0' y='474.1' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='6.4' font-weight='400' fill='#93a3b3' text-anchor='end'>binder.h:349</text>
+<rect x='388' y='561.7' width='300' height='101.5' rx='5' fill='#ffffff' stroke='#c7d4e0' stroke-width='1' filter='url(#sh)'/>
+<rect x='388' y='561.7' width='300' height='26' rx='5' fill='#f2f6fa'/>
+<rect x='388' y='584.7' width='300' height='3' fill='#f2f6fa'/>
+<text x='398.0' y='579.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='10.6' font-weight='700' fill='#1d3b56'>flat_binder_object</text>
+<text x='680.0' y='579.2' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.4' font-weight='400' fill='#5c738a' text-anchor='end'>随数据区传输</text>
+<rect x='389' y='589.2' width='3' height='10.5' rx='1' fill='#c07a2a'/>
+<text x='398.0' y='597.9' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>hdr.type</text>
+<text x='679.0' y='597.9' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>__u32</text>
+<text x='398.0' y='611.4' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>flags</text>
+<text x='679.0' y='611.4' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>__u32</text>
+<rect x='389' y='616.2' width='3' height='10.5' rx='1' fill='#2f6fa8'/>
+<text x='398.0' y='624.9' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>binder</text>
+<text x='679.0' y='624.9' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_uintptr_t</text>
+<rect x='389' y='629.7' width='3' height='10.5' rx='1' fill='#2f6fa8'/>
+<text x='398.0' y='638.4' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>handle</text>
+<text x='679.0' y='638.4' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>__u32</text>
+<rect x='389' y='643.2' width='3' height='10.5' rx='1' fill='#2f6fa8'/>
+<text x='398.0' y='651.9' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>cookie</text>
+<text x='679.0' y='651.9' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_uintptr_t</text>
+<text x='680.0' y='659.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='6.4' font-weight='400' fill='#93a3b3' text-anchor='end'>binder.h:125</text>
+<rect x='388' y='747.2' width='300' height='61.0' rx='5' fill='#ffffff' stroke='#c7d4e0' stroke-width='1' filter='url(#sh)'/>
+<rect x='388' y='747.2' width='300' height='26' rx='5' fill='#f2f6fa'/>
+<rect x='388' y='770.2' width='300' height='3' fill='#f2f6fa'/>
+<text x='398.0' y='764.8' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='9.6' font-weight='700' fill='#1d3b56'>binder_transaction_data_sg</text>
+<text x='680.0' y='764.8' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.4' font-weight='400' fill='#5c738a' text-anchor='end'>★ SG 大缓冲（GKI 6.1）</text>
+<rect x='389' y='774.8' width='3' height='10.5' rx='1' fill='#a8456b'/>
+<text x='398.0' y='783.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>transaction_data</text>
+<text x='679.0' y='783.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_transaction_data</text>
+<rect x='389' y='788.2' width='3' height='10.5' rx='1' fill='#a8456b'/>
+<text x='398.0' y='797.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>buffers_size</text>
+<text x='679.0' y='797.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_size_t</text>
+<text x='680.0' y='804.8' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='6.4' font-weight='400' fill='#93a3b3' text-anchor='end'>binder.h:389</text>
+<rect x='388' y='892.3' width='300' height='88.0' rx='5' fill='#ffffff' stroke='#c7d4e0' stroke-width='1' filter='url(#sh)'/>
+<rect x='388' y='892.3' width='300' height='26' rx='5' fill='#f2f6fa'/>
+<rect x='388' y='915.3' width='300' height='3' fill='#f2f6fa'/>
+<text x='398.0' y='909.8' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='10.6' font-weight='700' fill='#1d3b56'>binder_fd_object</text>
+<text x='680.0' y='909.8' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.4' font-weight='400' fill='#5c738a' text-anchor='end'>随数据区传输 · fd</text>
+<rect x='389' y='919.8' width='3' height='10.5' rx='1' fill='#c07a2a'/>
+<text x='398.0' y='928.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>hdr.type</text>
+<text x='679.0' y='928.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>__u32</text>
+<text x='398.0' y='942.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>pad_flags</text>
+<text x='679.0' y='942.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>__u32</text>
+<rect x='389' y='946.8' width='3' height='10.5' rx='1' fill='#a8456b'/>
+<text x='398.0' y='955.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>fd</text>
+<text x='679.0' y='955.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>__u32</text>
+<rect x='389' y='960.3' width='3' height='10.5' rx='1' fill='#2f6fa8'/>
+<text x='398.0' y='969.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>cookie</text>
+<text x='679.0' y='969.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_uintptr_t</text>
+<text x='680.0' y='976.8' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='6.4' font-weight='400' fill='#93a3b3' text-anchor='end'>binder.h:147</text>
+<rect x='388' y='1064.4' width='300' height='88.0' rx='5' fill='#ffffff' stroke='#c7d4e0' stroke-width='1' filter='url(#sh)'/>
+<rect x='388' y='1064.4' width='300' height='26' rx='5' fill='#f2f6fa'/>
+<rect x='388' y='1087.4' width='300' height='3' fill='#f2f6fa'/>
+<text x='398.0' y='1081.9' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='10.6' font-weight='700' fill='#1d3b56'>binder_fd_array_object</text>
+<text x='680.0' y='1081.9' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.4' font-weight='400' fill='#5c738a' text-anchor='end'>随数据区传输 · fd 数组</text>
+<rect x='389' y='1091.9' width='3' height='10.5' rx='1' fill='#c07a2a'/>
+<text x='398.0' y='1100.6' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>hdr.type</text>
+<text x='679.0' y='1100.6' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>__u32</text>
+<rect x='389' y='1105.4' width='3' height='10.5' rx='1' fill='#a8456b'/>
+<text x='398.0' y='1114.1' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>num_fds</text>
+<text x='679.0' y='1114.1' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_size_t</text>
+<rect x='389' y='1118.9' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='398.0' y='1127.6' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>parent</text>
+<text x='679.0' y='1127.6' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_size_t</text>
+<rect x='389' y='1132.4' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='398.0' y='1141.1' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>parent_offset</text>
+<text x='679.0' y='1141.1' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_size_t</text>
+<text x='680.0' y='1148.9' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='6.4' font-weight='400' fill='#93a3b3' text-anchor='end'>binder.h:211</text>
+<rect x='388' y='1236.5' width='300' height='88.0' rx='5' fill='#ffffff' stroke='#c7d4e0' stroke-width='1' filter='url(#sh)'/>
+<rect x='388' y='1236.5' width='300' height='26' rx='5' fill='#f2f6fa'/>
+<rect x='388' y='1259.5' width='300' height='3' fill='#f2f6fa'/>
+<text x='398.0' y='1254.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='10.6' font-weight='700' fill='#1d3b56'>binder_buffer_object</text>
+<text x='680.0' y='1254.0' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.4' font-weight='400' fill='#5c738a' text-anchor='end'>★ SG 大缓冲条目</text>
+<rect x='389' y='1264.0' width='3' height='10.5' rx='1' fill='#c07a2a'/>
+<text x='398.0' y='1272.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>hdr.type</text>
+<text x='679.0' y='1272.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>__u32</text>
+<text x='398.0' y='1286.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>flags</text>
+<text x='679.0' y='1286.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>__u32</text>
+<rect x='389' y='1291.0' width='3' height='10.5' rx='1' fill='#a8456b'/>
+<text x='398.0' y='1299.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>buffer</text>
+<text x='679.0' y='1299.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_uintptr_t</text>
+<rect x='389' y='1304.5' width='3' height='10.5' rx='1' fill='#c07a2a'/>
+<text x='398.0' y='1313.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>length / parent</text>
+<text x='679.0' y='1313.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_size_t</text>
+<text x='680.0' y='1321.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='6.4' font-weight='400' fill='#93a3b3' text-anchor='end'>binder.h:177</text>
+<rect x='738' y='96.0' width='390' height='182.5' rx='5' fill='#ffffff' stroke='#c7d4e0' stroke-width='1' filter='url(#sh)'/>
+<rect x='738' y='96.0' width='390' height='26' rx='5' fill='#f2f6fa'/>
+<rect x='738' y='119.0' width='390' height='3' fill='#f2f6fa'/>
+<text x='748.0' y='113.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='10.6' font-weight='700' fill='#1d3b56'>binder_proc</text>
+<text x='1120.0' y='113.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.4' font-weight='400' fill='#5c738a' text-anchor='end'>每进程一份</text>
+<rect x='739' y='123.5' width='3' height='10.5' rx='1' fill='#c07a2a'/>
+<text x='748.0' y='132.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>threads / nodes</text>
+<text x='1119.0' y='132.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>rb_root</text>
+<rect x='739' y='137.0' width='3' height='10.5' rx='1' fill='#c07a2a'/>
+<text x='748.0' y='145.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>refs_by_desc</text>
+<text x='1119.0' y='145.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>rb_root</text>
+<rect x='739' y='150.5' width='3' height='10.5' rx='1' fill='#c07a2a'/>
+<text x='748.0' y='159.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>refs_by_node</text>
+<text x='1119.0' y='159.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>rb_root</text>
+<rect x='739' y='164.0' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='172.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>todo</text>
+<text x='1119.0' y='172.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>list_head</text>
+<text x='748.0' y='186.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>pid</text>
+<text x='1119.0' y='186.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>int</text>
+<rect x='739' y='191.0' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='199.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>context</text>
+<text x='1119.0' y='199.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_context*</text>
+<rect x='739' y='204.5' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='213.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>alloc</text>
+<text x='1119.0' y='213.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_alloc</text>
+<rect x='739' y='218.0' width='3' height='10.5' rx='1' fill='#c07a2a'/>
+<text x='748.0' y='226.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>dmap</text>
+<text x='1119.0' y='226.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>dbitmap</text>
+<rect x='739' y='231.5' width='3' height='10.5' rx='1' fill='#7a5aa8'/>
+<text x='748.0' y='240.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>is_frozen</text>
+<text x='1119.0' y='240.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>bool</text>
+<rect x='739' y='245.0' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='253.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>delivered_freeze</text>
+<text x='1119.0' y='253.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>list_head</text>
+<text x='748.0' y='267.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>oneway_spam_detection_enabled</text>
+<text x='1119.0' y='267.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>bool</text>
+<text x='1120.0' y='275.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='6.4' font-weight='400' fill='#93a3b3' text-anchor='end'>binder_internal.h:446</text>
+<rect x='738' y='294.2' width='390' height='115.0' rx='5' fill='#ffffff' stroke='#c7d4e0' stroke-width='1' filter='url(#sh)'/>
+<rect x='738' y='294.2' width='390' height='26' rx='5' fill='#f2f6fa'/>
+<rect x='738' y='317.2' width='390' height='3' fill='#f2f6fa'/>
+<text x='748.0' y='311.8' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='10.6' font-weight='700' fill='#1d3b56'>binder_ref</text>
+<text x='1120.0' y='311.8' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.4' font-weight='400' fill='#5c738a' text-anchor='end'>一个远端引用</text>
+<rect x='739' y='321.8' width='3' height='10.5' rx='1' fill='#2f6fa8'/>
+<text x='748.0' y='330.4' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>data.desc</text>
+<text x='1119.0' y='330.4' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>uint32_t</text>
+<text x='748.0' y='343.9' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>data.strong / weak</text>
+<text x='1119.0' y='343.9' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>int</text>
+<rect x='739' y='348.8' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='357.4' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>node</text>
+<text x='1119.0' y='357.4' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_node*</text>
+<rect x='739' y='362.2' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='370.9' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>proc</text>
+<text x='1119.0' y='370.9' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_proc*</text>
+<rect x='739' y='375.8' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='384.4' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>death</text>
+<text x='1119.0' y='384.4' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_ref_death*</text>
+<rect x='739' y='389.2' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='397.9' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>freeze</text>
+<text x='1119.0' y='397.9' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_ref_freeze*</text>
+<text x='1120.0' y='405.8' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='6.4' font-weight='400' fill='#93a3b3' text-anchor='end'>binder_internal.h:331</text>
+<rect x='738' y='425.0' width='390' height='128.5' rx='5' fill='#ffffff' stroke='#c7d4e0' stroke-width='1' filter='url(#sh)'/>
+<rect x='738' y='425.0' width='390' height='26' rx='5' fill='#f2f6fa'/>
+<rect x='738' y='448.0' width='390' height='3' fill='#f2f6fa'/>
+<text x='748.0' y='442.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='10.6' font-weight='700' fill='#1d3b56'>binder_node</text>
+<text x='1120.0' y='442.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.4' font-weight='400' fill='#5c738a' text-anchor='end'>一个本地实体</text>
+<rect x='739' y='452.5' width='3' height='10.5' rx='1' fill='#2f6fa8'/>
+<text x='748.0' y='461.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>ptr</text>
+<text x='1119.0' y='461.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_uintptr_t</text>
+<rect x='739' y='466.0' width='3' height='10.5' rx='1' fill='#2f6fa8'/>
+<text x='748.0' y='474.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>cookie</text>
+<text x='1119.0' y='474.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_uintptr_t</text>
+<rect x='739' y='479.5' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='488.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>proc</text>
+<text x='1119.0' y='488.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_proc*</text>
+<rect x='739' y='493.0' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='501.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>refs</text>
+<text x='1119.0' y='501.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>hlist_head</text>
+<rect x='739' y='506.5' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='515.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>async_todo</text>
+<text x='1119.0' y='515.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>list_head</text>
+<text x='748.0' y='528.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>has_async_transaction</text>
+<text x='1119.0' y='528.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>bool</text>
+<text x='748.0' y='542.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>tmp_refs</text>
+<text x='1119.0' y='542.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>int</text>
+<text x='1120.0' y='550.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='6.4' font-weight='400' fill='#93a3b3' text-anchor='end'>binder_internal.h:235</text>
+<rect x='738' y='569.2' width='390' height='115.0' rx='5' fill='#ffffff' stroke='#c7d4e0' stroke-width='1' filter='url(#sh)'/>
+<rect x='738' y='569.2' width='390' height='26' rx='5' fill='#f2f6fa'/>
+<rect x='738' y='592.2' width='390' height='3' fill='#f2f6fa'/>
+<text x='748.0' y='586.8' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='10.6' font-weight='700' fill='#1d3b56'>binder_thread</text>
+<text x='1120.0' y='586.8' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.4' font-weight='400' fill='#5c738a' text-anchor='end'>每线程一份</text>
+<rect x='739' y='596.8' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='605.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>proc</text>
+<text x='1119.0' y='605.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_proc*</text>
+<rect x='739' y='610.2' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='619.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>todo</text>
+<text x='1119.0' y='619.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>list_head</text>
+<rect x='739' y='623.8' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='632.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>transaction_stack</text>
+<text x='1119.0' y='632.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_transaction*</text>
+<text x='748.0' y='646.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>looper</text>
+<text x='1119.0' y='646.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>int</text>
+<rect x='739' y='650.8' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='659.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>waiting_thread_node</text>
+<text x='1119.0' y='659.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>list_head</text>
+<rect x='739' y='664.2' width='3' height='10.5' rx='1' fill='#7a5aa8'/>
+<text x='748.0' y='673.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>return_error</text>
+<text x='1119.0' y='673.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_error</text>
+<text x='1120.0' y='680.8' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='6.4' font-weight='400' fill='#93a3b3' text-anchor='end'>binder_internal.h:528</text>
+<rect x='738' y='700.0' width='390' height='155.5' rx='5' fill='#ffffff' stroke='#c7d4e0' stroke-width='1' filter='url(#sh)'/>
+<rect x='738' y='700.0' width='390' height='26' rx='5' fill='#f2f6fa'/>
+<rect x='738' y='723.0' width='390' height='3' fill='#f2f6fa'/>
+<text x='748.0' y='717.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='10.6' font-weight='700' fill='#1d3b56'>binder_transaction</text>
+<text x='1120.0' y='717.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.4' font-weight='400' fill='#5c738a' text-anchor='end'>一次事务</text>
+<rect x='739' y='727.5' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='736.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>from</text>
+<text x='1119.0' y='736.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_thread*</text>
+<rect x='739' y='741.0' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='749.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>to_proc</text>
+<text x='1119.0' y='749.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_proc*</text>
+<rect x='739' y='754.5' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='763.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>to_thread</text>
+<text x='1119.0' y='763.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_thread*</text>
+<rect x='739' y='768.0' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='776.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>from_parent / to_parent</text>
+<text x='1119.0' y='776.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_transaction*</text>
+<rect x='739' y='781.5' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='790.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>buffer</text>
+<text x='1119.0' y='790.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_buffer*</text>
+<text x='748.0' y='803.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>code / flags</text>
+<text x='1119.0' y='803.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>unsigned int</text>
+<text x='748.0' y='817.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>need_reply</text>
+<text x='1119.0' y='817.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>unsigned:1</text>
+<rect x='739' y='822.0' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='830.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>fd_fixups</text>
+<text x='1119.0' y='830.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>list_head</text>
+<rect x='739' y='835.5' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='844.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>work</text>
+<text x='1119.0' y='844.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_work</text>
+<text x='1120.0' y='852.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='6.4' font-weight='400' fill='#93a3b3' text-anchor='end'>binder_internal.h:570</text>
+<rect x='738' y='871.2' width='390' height='142.0' rx='5' fill='#ffffff' stroke='#c7d4e0' stroke-width='1' filter='url(#sh)'/>
+<rect x='738' y='871.2' width='390' height='26' rx='5' fill='#f2f6fa'/>
+<rect x='738' y='894.2' width='390' height='3' fill='#f2f6fa'/>
+<text x='748.0' y='888.8' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='10.6' font-weight='700' fill='#1d3b56'>binder_buffer</text>
+<text x='1120.0' y='888.8' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.4' font-weight='400' fill='#5c738a' text-anchor='end'>mmap 区中的一块</text>
+<rect x='739' y='898.8' width='3' height='10.5' rx='1' fill='#a8456b'/>
+<text x='748.0' y='907.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>user_data</text>
+<text x='1119.0' y='907.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>void __user*</text>
+<text x='748.0' y='921.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>data_size / offsets_size</text>
+<text x='1119.0' y='921.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>size_t</text>
+<rect x='739' y='925.8' width='3' height='10.5' rx='1' fill='#a8456b'/>
+<text x='748.0' y='934.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>extra_buffers_size</text>
+<text x='1119.0' y='934.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>size_t</text>
+<rect x='739' y='939.2' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='948.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>transaction</text>
+<text x='1119.0' y='948.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_transaction*</text>
+<rect x='739' y='952.8' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='961.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>target_node</text>
+<text x='1119.0' y='961.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_node*</text>
+<rect x='739' y='966.2' width='3' height='10.5' rx='1' fill='#7a5aa8'/>
+<text x='748.0' y='975.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>clear_on_free</text>
+<text x='1119.0' y='975.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>unsigned:1</text>
+<text x='748.0' y='988.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>async_transaction</text>
+<text x='1119.0' y='988.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>unsigned:1</text>
+<rect x='739' y='993.2' width='3' height='10.5' rx='1' fill='#7a5aa8'/>
+<text x='748.0' y='1002.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>pid</text>
+<text x='1119.0' y='1002.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>int</text>
+<text x='1120.0' y='1009.8' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='6.4' font-weight='400' fill='#93a3b3' text-anchor='end'>binder_alloc.h:42</text>
+<rect x='738' y='1029.0' width='390' height='128.5' rx='5' fill='#ffffff' stroke='#c7d4e0' stroke-width='1' filter='url(#sh)'/>
+<rect x='738' y='1029.0' width='390' height='26' rx='5' fill='#f2f6fa'/>
+<rect x='738' y='1052.0' width='390' height='3' fill='#f2f6fa'/>
+<text x='748.0' y='1046.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='10.6' font-weight='700' fill='#1d3b56'>binder_alloc</text>
+<text x='1120.0' y='1046.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.4' font-weight='400' fill='#5c738a' text-anchor='end'>缓冲区分配器</text>
+<rect x='739' y='1056.5' width='3' height='10.5' rx='1' fill='#a8456b'/>
+<text x='748.0' y='1065.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>buffer</text>
+<text x='1119.0' y='1065.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>void __user*</text>
+<rect x='739' y='1070.0' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='1078.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>buffers</text>
+<text x='1119.0' y='1078.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>list_head</text>
+<rect x='739' y='1083.5' width='3' height='10.5' rx='1' fill='#c07a2a'/>
+<text x='748.0' y='1092.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>free_buffers</text>
+<text x='1119.0' y='1092.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>rb_root</text>
+<rect x='739' y='1097.0' width='3' height='10.5' rx='1' fill='#c07a2a'/>
+<text x='748.0' y='1105.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>allocated_buffers</text>
+<text x='1119.0' y='1105.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>rb_root</text>
+<rect x='739' y='1110.5' width='3' height='10.5' rx='1' fill='#c07a2a'/>
+<text x='748.0' y='1119.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>free_async_space</text>
+<text x='1119.0' y='1119.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>size_t</text>
+<text x='748.0' y='1132.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>mapped</text>
+<text x='1119.0' y='1132.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>bool</text>
+<text x='748.0' y='1146.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>oneway_spam_detected</text>
+<text x='1119.0' y='1146.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>bool</text>
+<text x='1120.0' y='1154.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='6.4' font-weight='400' fill='#93a3b3' text-anchor='end'>binder_alloc.h:107</text>
+<rect x='738' y='1173.2' width='390' height='74.5' rx='5' fill='#ffffff' stroke='#c7d4e0' stroke-width='1' filter='url(#sh)'/>
+<rect x='738' y='1173.2' width='390' height='26' rx='5' fill='#f2f6fa'/>
+<rect x='738' y='1196.2' width='390' height='3' fill='#f2f6fa'/>
+<text x='748.0' y='1190.8' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='10.6' font-weight='700' fill='#1d3b56'>binder_ref_freeze</text>
+<text x='1120.0' y='1190.8' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.4' font-weight='400' fill='#5c738a' text-anchor='end'>★ 冻结通知（GKI 6.1）</text>
+<rect x='739' y='1200.8' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='1209.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>work</text>
+<text x='1119.0' y='1209.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_work</text>
+<rect x='739' y='1214.2' width='3' height='10.5' rx='1' fill='#7a5aa8'/>
+<text x='748.0' y='1223.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>cookie</text>
+<text x='1119.0' y='1223.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_uintptr_t</text>
+<text x='748.0' y='1236.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='400' fill='#152534'>is_frozen / sent / resend</text>
+<text x='1119.0' y='1236.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>bool:1</text>
+<text x='1120.0' y='1244.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='6.4' font-weight='400' fill='#93a3b3' text-anchor='end'>binder_internal.h:285</text>
+<rect x='738' y='1263.5' width='390' height='61.0' rx='5' fill='#ffffff' stroke='#c7d4e0' stroke-width='1' filter='url(#sh)'/>
+<rect x='738' y='1263.5' width='390' height='26' rx='5' fill='#f2f6fa'/>
+<rect x='738' y='1286.5' width='390' height='3' fill='#f2f6fa'/>
+<text x='748.0' y='1281.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='10.6' font-weight='700' fill='#1d3b56'>binder_ref_death</text>
+<text x='1120.0' y='1281.0' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.4' font-weight='400' fill='#5c738a' text-anchor='end'>死亡通知登记</text>
+<rect x='739' y='1291.0' width='3' height='10.5' rx='1' fill='#3f8f60'/>
+<text x='748.0' y='1299.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>work</text>
+<text x='1119.0' y='1299.7' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_work</text>
+<rect x='739' y='1304.5' width='3' height='10.5' rx='1' fill='#7a5aa8'/>
+<text x='748.0' y='1313.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='8.6' font-weight='600' fill='#152534'>cookie</text>
+<text x='1119.0' y='1313.2' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.5' font-weight='400' fill='#4d5c6b' text-anchor='end'>binder_uintptr_t</text>
+<text x='1120.0' y='1321.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='6.4' font-weight='400' fill='#93a3b3' text-anchor='end'>binder_internal.h:275</text>
+<path d='M 338.0 832.0 L 363.0 832.0 L 363.0 329.1 L 383.0 329.1' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 338.0 832.0 L 363.0 832.0 L 363.0 329.1 L 383.0 329.1' fill='none' stroke='#2f6fa8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_eq)'/>
+<rect x='352.0' y='815.0' width='22.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='363.0' y='822.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#2f6fa8' text-anchor='middle'>相等</text>
+<path d='M 688.0 329.1 L 713.0 329.1 L 713.0 328.2 L 733.0 328.2' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 688.0 329.1 L 713.0 329.1 L 713.0 328.2 L 733.0 328.2' fill='none' stroke='#c07a2a' stroke-width='1.6' stroke-dasharray='5 3' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_idx)'/>
+<rect x='684.5' y='313.1' width='57.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='713.0' y='320.6' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#c07a2a' text-anchor='middle'>rb-tree</text>
+<path d='M 688.0 622.7 L 705.0 622.7 L 705.0 459.0 L 733.0 459.0' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 688.0 622.7 L 705.0 622.7 L 705.0 459.0 L 733.0 459.0' fill='none' stroke='#2f6fa8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_eq)'/>
+<rect x='694.0' y='606.7' width='22.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='705.0' y='614.2' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#2f6fa8' text-anchor='middle'>相等</text>
+<path d='M 688.0 636.2 L 722.0 636.2 L 722.0 328.2 L 733.0 328.2' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 688.0 636.2 L 722.0 636.2 L 722.0 328.2 L 733.0 328.2' fill='none' stroke='#2f6fa8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_eq)'/>
+<rect x='711.0' y='641.2' width='22.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='722.0' y='648.7' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#2f6fa8' text-anchor='middle'>相等</text>
+<path d='M 688.0 450.6 L 713.0 450.6 L 713.0 905.2 L 733.0 905.2' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 688.0 450.6 L 713.0 450.6 L 713.0 905.2 L 733.0 905.2' fill='none' stroke='#a8456b' stroke-width='1.6' stroke-dasharray='5 3' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_copy)'/>
+<rect x='695.0' y='434.6' width='36.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='713.0' y='442.1' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#a8456b' text-anchor='middle'>一次拷贝</text>
+<path d='M 688.0 464.1 L 697.0 464.1 L 697.0 595.7 L 693.0 595.7' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 688.0 464.1 L 697.0 464.1 L 697.0 595.7 L 693.0 595.7' fill='none' stroke='#c07a2a' stroke-width='1.6' stroke-dasharray='5 3' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_idx)'/>
+<rect x='668.5' y='470.1' width='57.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='697.0' y='477.6' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#c07a2a' text-anchor='middle'>×sizeof</text>
+<path d='M 688.0 396.6 L 694.0 396.6 L 694.0 409.0 L 343.0 409.0' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 688.0 396.6 L 694.0 396.6 L 694.0 409.0 L 343.0 409.0' fill='none' stroke='#7a5aa8' stroke-width='1.6' stroke-dasharray='5 3' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_back)'/>
+<rect x='676.0' y='380.6' width='36.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='694.0' y='388.1' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#7a5aa8' text-anchor='middle'>驱动回填</text>
+<path d='M 338.0 368.5 L 363.0 368.5 L 363.0 157.0 L 383.0 157.0' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 338.0 368.5 L 363.0 368.5 L 363.0 157.0 L 383.0 157.0' fill='none' stroke='#2f6fa8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_eq)'/>
+<rect x='345.0' y='351.5' width='36.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='363.0' y='359.0' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#2f6fa8' text-anchor='middle'>地址直传</text>
+<path d='M 733.0 170.5 L 722.0 170.5 L 722.0 197.5 L 693.0 197.5' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 733.0 170.5 L 722.0 170.5 L 722.0 197.5 L 693.0 197.5' fill='none' stroke='#7a5aa8' stroke-width='1.6' stroke-dasharray='5 3' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_back)'/>
+<rect x='704.0' y='154.5' width='36.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='722.0' y='162.0' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#7a5aa8' text-anchor='middle'>BR 流</text>
+<path d='M 688.0 794.8 L 705.0 794.8 L 705.0 932.2 L 733.0 932.2' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 688.0 794.8 L 705.0 794.8 L 705.0 932.2 L 733.0 932.2' fill='none' stroke='#a8456b' stroke-width='1.6' stroke-dasharray='5 3' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_copy)'/>
+<rect x='683.5' y='799.6' width='43.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='705.0' y='807.1' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#a8456b' text-anchor='middle'>SG 缓冲</text>
+<path d='M 1128.0 355.2 L 1144.0 355.2 L 1144.0 486.0 L 1128.0 486.0' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 1128.0 355.2 L 1144.0 355.2 L 1144.0 486.0 L 1128.0 486.0' fill='none' stroke='#3f8f60' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_ptr)'/>
+<rect x='1133.0' y='339.2' width='22.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='1144.0' y='346.8' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#3f8f60' text-anchor='middle'>指针</text>
+<path d='M 1128.0 486.0 L 1168.0 486.0 L 1168.0 197.5 L 1128.0 197.5' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 1128.0 486.0 L 1168.0 486.0 L 1168.0 197.5 L 1128.0 197.5' fill='none' stroke='#3f8f60' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_ptr)'/>
+<rect x='1157.0' y='470.0' width='22.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='1168.0' y='477.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#3f8f60' text-anchor='middle'>属主</text>
+<path d='M 1128.0 143.5 L 1144.0 143.5 L 1144.0 328.2 L 1128.0 328.2' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 1128.0 143.5 L 1144.0 143.5 L 1144.0 328.2 L 1128.0 328.2' fill='none' stroke='#c07a2a' stroke-width='1.6' stroke-dasharray='5 3' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_idx)'/>
+<rect x='1115.5' y='127.5' width='57.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='1144.0' y='135.0' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#c07a2a' text-anchor='middle'>rb-tree</text>
+<path d='M 1128.0 211.0 L 1168.0 211.0 L 1168.0 1063.0 L 1128.0 1063.0' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 1128.0 211.0 L 1168.0 211.0 L 1168.0 1063.0 L 1128.0 1063.0' fill='none' stroke='#3f8f60' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_ptr)'/>
+<rect x='1157.0' y='195.0' width='22.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='1168.0' y='202.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#3f8f60' text-anchor='middle'>内嵌</text>
+<path d='M 1128.0 1090.0 L 1144.0 1090.0 L 1144.0 905.2 L 1128.0 905.2' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 1128.0 1090.0 L 1144.0 1090.0 L 1144.0 905.2 L 1128.0 905.2' fill='none' stroke='#c07a2a' stroke-width='1.6' stroke-dasharray='5 3' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_idx)'/>
+<rect x='1115.5' y='1074.0' width='57.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='1144.0' y='1081.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#c07a2a' text-anchor='middle'>rb-tree</text>
+<path d='M 1128.0 945.8 L 1168.0 945.8 L 1168.0 788.0 L 1128.0 788.0' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 1128.0 945.8 L 1168.0 945.8 L 1168.0 788.0 L 1128.0 788.0' fill='none' stroke='#3f8f60' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_ptr)'/>
+<rect x='1157.0' y='929.8' width='22.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='1168.0' y='937.2' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#3f8f60' text-anchor='middle'>指针</text>
+<path d='M 1128.0 788.0 L 1144.0 788.0 L 1144.0 905.2 L 1128.0 905.2' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 1128.0 788.0 L 1144.0 788.0 L 1144.0 905.2 L 1128.0 905.2' fill='none' stroke='#3f8f60' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_ptr)'/>
+<rect x='1133.0' y='772.0' width='22.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='1144.0' y='779.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#3f8f60' text-anchor='middle'>指针</text>
+<path d='M 1128.0 630.2 L 1168.0 630.2 L 1168.0 734.0 L 1128.0 734.0' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 1128.0 630.2 L 1168.0 630.2 L 1168.0 734.0 L 1128.0 734.0' fill='none' stroke='#3f8f60' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_ptr)'/>
+<rect x='1160.5' y='614.2' width='15.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='1168.0' y='621.8' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#3f8f60' text-anchor='middle'>栈</text>
+<path d='M 1128.0 382.2 L 1144.0 382.2 L 1144.0 1297.5 L 1128.0 1297.5' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 1128.0 382.2 L 1144.0 382.2 L 1144.0 1297.5 L 1128.0 1297.5' fill='none' stroke='#3f8f60' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_ptr)'/>
+<rect x='1133.0' y='366.2' width='22.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='1144.0' y='373.8' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#3f8f60' text-anchor='middle'>指针</text>
+<path d='M 1128.0 395.8 L 1168.0 395.8 L 1168.0 1207.2 L 1128.0 1207.2' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 1128.0 395.8 L 1168.0 395.8 L 1168.0 1207.2 L 1128.0 1207.2' fill='none' stroke='#3f8f60' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_ptr)'/>
+<rect x='1157.0' y='379.8' width='22.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='1168.0' y='387.2' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#3f8f60' text-anchor='middle'>指针</text>
+<path d='M 1128.0 238.0 L 1170.0 238.0 L 1170.0 1234.2 L 1128.0 1234.2' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 1128.0 238.0 L 1170.0 238.0 L 1170.0 1234.2 L 1128.0 1234.2' fill='none' stroke='#7a5aa8' stroke-width='1.6' stroke-dasharray='5 3' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_back)'/>
+<rect x='1152.0' y='222.0' width='36.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='1170.0' y='229.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#7a5aa8' text-anchor='middle'>冻结通知</text>
+<path d='M 1128.0 224.5 L 1142.0 224.5 L 1142.0 328.2 L 1128.0 328.2' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 1128.0 224.5 L 1142.0 224.5 L 1142.0 328.2 L 1128.0 328.2' fill='none' stroke='#c07a2a' stroke-width='1.6' stroke-dasharray='5 3' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_idx)'/>
+<rect x='1113.5' y='208.5' width='57.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='1142.0' y='216.0' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#c07a2a' text-anchor='middle'>desc 分配</text>
+<path d='M 1128.0 1117.0 L 1156.0 1117.0 L 1156.0 986.2 L 1128.0 986.2' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 1128.0 1117.0 L 1156.0 1117.0 L 1156.0 986.2 L 1128.0 986.2' fill='none' stroke='#c07a2a' stroke-width='1.6' stroke-dasharray='5 3' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_idx)'/>
+<rect x='1138.0' y='1101.0' width='36.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='1156.0' y='1108.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#c07a2a' text-anchor='middle'>异步额度</text>
+<path d='M 1128.0 959.2 L 1142.0 959.2 L 1142.0 499.5 L 1128.0 499.5' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 1128.0 959.2 L 1142.0 959.2 L 1142.0 499.5 L 1128.0 499.5' fill='none' stroke='#3f8f60' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_ptr)'/>
+<rect x='1131.0' y='943.2' width='22.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='1142.0' y='950.8' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#3f8f60' text-anchor='middle'>指针</text>
+<path d='M 1128.0 170.5 L 1170.0 170.5 L 1170.0 616.8 L 1128.0 616.8' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 1128.0 170.5 L 1170.0 170.5 L 1170.0 616.8 L 1128.0 616.8' fill='none' stroke='#3f8f60' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_ptr)'/>
+<rect x='1137.0' y='154.5' width='57.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='1165.5' y='162.0' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#3f8f60' text-anchor='middle'>work 队列</text>
+<path d='M 733.0 828.5 L 705.0 828.5 L 705.0 953.3 L 693.0 953.3' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 733.0 828.5 L 705.0 828.5 L 705.0 953.3 L 693.0 953.3' fill='none' stroke='#a8456b' stroke-width='1.6' stroke-dasharray='5 3' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_copy)'/>
+<rect x='683.5' y='813.7' width='43.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='705.0' y='821.2' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#a8456b' text-anchor='middle'>fd 修复</text>
+<path d='M 338.0 620.5 L 363.0 620.5 L 363.0 1063.0 L 733.0 1063.0' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 338.0 620.5 L 363.0 620.5 L 363.0 1063.0 L 733.0 1063.0' fill='none' stroke='#2f6fa8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_eq)'/>
+<rect x='331.0' y='603.5' width='64.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='363.0' y='611.0' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#2f6fa8' text-anchor='middle'>mmap 1MB</text>
+<path d='M 338.0 872.5 L 375.0 872.5 L 375.0 1311.0 L 733.0 1311.0' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 338.0 872.5 L 375.0 872.5 L 375.0 1311.0 L 733.0 1311.0' fill='none' stroke='#3f8f60' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_ptr)'/>
+<rect x='357.0' y='855.5' width='36.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='375.0' y='863.0' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#3f8f60' text-anchor='middle'>死亡回调</text>
+<path d='M 338.0 130.0 L 355.0 130.0 L 355.0 450.6 L 383.0 450.6' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 338.0 130.0 L 355.0 130.0 L 355.0 450.6 L 383.0 450.6' fill='none' stroke='#a8456b' stroke-width='1.6' stroke-dasharray='5 3' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_copy)'/>
+<rect x='340.5' y='114.0' width='29.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='355.0' y='121.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#a8456b' text-anchor='middle'>数据区</text>
+<path d='M 338.0 170.5 L 368.0 170.5 L 368.0 464.1 L 383.0 464.1' fill='none' stroke='#ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.95'/>
+<path d='M 338.0 170.5 L 368.0 170.5 L 368.0 464.1 L 383.0 464.1' fill='none' stroke='#c07a2a' stroke-width='1.6' stroke-dasharray='5 3' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#ar_idx)'/>
+<rect x='353.5' y='175.5' width='29.0' height='10.2' rx='2' fill='#fbfcfe'/>
+<text x='368.0' y='183.0' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.0' font-weight='600' fill='#c07a2a' text-anchor='middle'>偏移表</text>
+<rect x='18' y='1338.5' width='370' height='92' rx='5' fill='#ffffff' stroke='#2f6fa8' stroke-width='1' stroke-dasharray='3 2'/>
+<text x='28.0' y='1353.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='8.8' font-weight='700' fill='#2f6fa8'>★ 核心等价式（进程局部，非全局）</text>
+<text x='28.0' y='1367.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.6' font-weight='400' fill='#4d5c6b'>BpBinder.mHandle ≡ tr.target.handle ≡ binder_ref.data.desc</text>
+<text x='28.0' y='1380.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.6' font-weight='400' fill='#4d5c6b'>BBinder (node.ptr/cookie) ≡ flat_binder_object.binder/cookie</text>
+<text x='28.0' y='1392.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.6' font-weight='400' fill='#4d5c6b'>binder_buffer.user_data → mmap 区内数据区（无 data[] 字段）</text>
+<text x='28.0' y='1405.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.6' font-weight='400' fill='#4d5c6b'>handle 0 = ServiceManager：context.binder_context_mgr_node</text>
+<rect x='400' y='1338.5' width='380' height='92' rx='5' fill='#ffffff' stroke='#7a5aa8' stroke-width='1' stroke-dasharray='3 2'/>
+<text x='410.0' y='1353.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='8.8' font-weight='700' fill='#7a5aa8'>★ 32 / 64 位双宽与 ABI 编码</text>
+<text x='410.0' y='1367.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.6' font-weight='400' fill='#4d5c6b'>binder_size_t / binder_uintptr_t：32 位 = __u32，64 位 = __u64</text>
+<text x='410.0' y='1380.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.6' font-weight='400' fill='#4d5c6b'>binder_transaction_data：64bit 64B / 32bit 40B</text>
+<text x='410.0' y='1392.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.6' font-weight='400' fill='#4d5c6b'>BC/BR_TRANSACTION 由 _IOW/_IOR 编码 sizeof；compat_ptr_ioctl 转换</text>
+<text x='410.0' y='1405.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.6' font-weight='400' fill='#4d5c6b'>BC_TRANSACTION_SG + buffers_size 支持 GKI 6.1 分散缓冲</text>
+<rect x='792' y='1338.5' width='386' height='92' rx='5' fill='#ffffff' stroke='#3f8f60' stroke-width='1' stroke-dasharray='3 2'/>
+<text x='802.0' y='1353.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='8.8' font-weight='700' fill='#3f8f60'>★ GKI 6.1 新增 / 强化字段</text>
+<text x='802.0' y='1367.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.6' font-weight='400' fill='#4d5c6b'>binder_proc：is_frozen / freeze_wait / dmap / delivered_freeze</text>
+<text x='802.0' y='1380.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.6' font-weight='400' fill='#4d5c6b'>binder_ref.freeze → binder_ref_freeze（冻结通知）</text>
+<text x='802.0' y='1392.5' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.6' font-weight='400' fill='#4d5c6b'>binder_buffer：clear_on_free / oneway_spam_suspect / pid</text>
+<text x='802.0' y='1405.0' font-family='ui-monospace,&#x27;SF Mono&#x27;,Menlo,Consolas,&#x27;DejaVu Sans Mono&#x27;,monospace' font-size='7.6' font-weight='400' fill='#4d5c6b'>binder_work：BINDER_WORK_TRANSACTION_PENDING / FROZEN_BINDER</text>
+<text x='18.0' y='1442.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='8.4' font-weight='700' fill='#4a6d8c'>引用类型</text>
+<line x1='18' y1='1455.5' x2='36' y2='1455.5' stroke='#2f6fa8' stroke-width='1.8' marker-end='url(#ar_eq)'/>
+<text x='42.0' y='1458.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.8' font-weight='400' fill='#4d5c6b'>值相等 · 同一个值的不同名字</text>
+<line x1='408' y1='1455.5' x2='426' y2='1455.5' stroke='#3f8f60' stroke-width='1.8' marker-end='url(#ar_ptr)'/>
+<text x='432.0' y='1458.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.8' font-weight='400' fill='#4d5c6b'>指针引用 · 字段指向该结构体</text>
+<line x1='798' y1='1455.5' x2='816' y2='1455.5' stroke='#c07a2a' stroke-width='1.8' marker-end='url(#ar_idx)'/>
+<text x='822.0' y='1458.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.8' font-weight='400' fill='#4d5c6b'>索引查找 · 经 rb-tree / 换算得到</text>
+<line x1='18' y1='1471.5' x2='36' y2='1471.5' stroke='#a8456b' stroke-width='1.8' marker-end='url(#ar_copy)'/>
+<text x='42.0' y='1474.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.8' font-weight='400' fill='#4d5c6b'>数据拷贝 · 一次拷贝跨进程</text>
+<line x1='408' y1='1471.5' x2='426' y2='1471.5' stroke='#7a5aa8' stroke-width='1.8' marker-end='url(#ar_back)'/>
+<text x='432.0' y='1474.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.8' font-weight='400' fill='#4d5c6b'>驱动回填 · 用户态不可伪造</text>
+<text x='18.0' y='1494.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.6' font-weight='400' fill='#5c6b7a'>锁序：binder_proc.outer_lock → binder_node.lock → binder_proc.inner_lock（binder_internal.h:437-439）；binder_transaction.lock 保护 from / to_proc / to_thread。</text>
+<text x='18.0' y='1506.5' font-family='&#x27;Noto Sans CJK SC&#x27;,&#x27;Source Han Sans SC&#x27;,&#x27;PingFang SC&#x27;,&#x27;Microsoft YaHei&#x27;,sans-serif' font-size='7.4' font-weight='400' fill='#7b8b9a'>左侧彩色竖条 = 该字段是引用端点 ｜ 卡片头部 ★ = 核心结构或 GKI 6.1 新增 ｜ 箭头 = 值的流向（写入方 → 读取方）</text>
+</svg>

@@ -280,3 +280,139 @@ App (ViewRootImpl) ──IWindowSession──▶ Session
 | `layoutInDisplayCutoutMode` | 4204 | 刘海/挖孔区域布局策略 |
 
 > 区分：`LayoutParams` 是 **客户端声明的窗口需求**；第 2 节的 `m*` 字段是 **WMS 服务端持有的全局状态与引擎**。前者经 `addWindow`/`relayoutWindow` 进入 `WindowState.mAttrs`，由 `mPolicy` 与 `DisplayPolicy` 校验调整后生效。
+
+## 12. 核心属性追问与解答（源码取证）
+
+### Q1：`mGlobalLock` 为什么不归 WMS 创建，而由 ATMS 创建？
+**A**：`ActivityTaskManagerService.java:401` 建锁 `:401`，WMS 构造 `:1239` 通过 `atm.getGlobalLock()` 取同一实例。ATMS 负责 Activity/Task 生命周期，WMS 负责窗口布局，两者状态强耦合（如 Activity 暂停时窗口必须同步不可见），共用一把锁让跨服务调用变成**同锁同步重入**，从根上避免 Task 与 Window 中间态。注意 `mGlobalLockWithoutBoost`（ATMS:409）是同一对象的 `Object` 类型视图，用于绕开优先级注入器重复包装，并非第二把锁。
+
+### Q2：`mWindowMap` 和 `mInputToWindowMap` 都是 `IBinder → WindowState`，为何两张？
+**A**：**key 语义不同、写入时机不同**。
+- `mWindowMap:627`：key = `IWindow.asBinder()`（app 侧 `ViewRootImpl` 的窗口 Binder），`addWindow:1822` put、`removeClientToken:2079` remove，是 Binder IPC 的窗口索引。
+- `mInputToWindowMap:630`：key = `InputWindowHandle` 的 `mInputChannelToken`，由 `WindowState.openInputChannel()`（`WindowState.java:2635` put、`:2655` remove）写入，**与 InputChannel 同生命周期**。IMS 回调 `InputManagerCallback.java:83`、拖拽 `DragState.java:357` 等按 input token 反查时用它，无需绕道 `IWindow`。
+结论：`addWindow` 阶段 `mWindowMap` 已有条目，但 `mInputToWindowMap` 尚未建立；InputChannel 创建后才补齐。
+
+### Q3：`mPolicy` 为什么必须在 UiThread 初始化，而非 DisplayThread？
+**A**：`initPolicy()` `:1217` 用 `UiThread.getHandler().runWithScissors()` 同步执行，并调用 `WindowManagerPolicyThread.set(Thread.currentThread(), Looper.myLooper())` `:1221`，随后 `mPolicy.init()` `:1222`。`PhoneWindowManager` 内部持有 Handler、Context 与 SystemUI/Keyguard 回调，这些 UI 策略基础设施绑定在 UiThread；`runWithScissors` 保证构造流程等待初始化完成，且后续策略回调都在 UiThread 上执行，与 DisplayThread 的布局遍历解耦。
+
+### Q4：`mDisplayReady` 与 `mSystemReady` 谁先置位，各拦什么？
+**A**：`displayReady()` `:5507` 先于 `systemReady()` `:5532`（前者由 DisplayManager 回调触发，后者由 SystemServer 就绪广播触发）。`displayReady()` 里做强制显示属性、wide-color/HDR/触控能力探测、`mAnimator.ready()`、各 display `reconfigureDisplayLocked`，最后置 `mDisplayReady = true` `:5518`；它拦的是 `addWindow:1545`（display 未就绪不允许加窗口）。`mSystemReady` 拦的是策略/快照的就绪初始化 `systemReady():5532` → `mPolicy.systemReady():5534`。
+
+### Q5：`mTransaction` 就是窗口布局用的那个 Transaction 吗？
+**A**：**不是**。常规窗口层级/几何变更累积在 `DisplayContent.getPendingTransaction()`（`DisplayContent.java:4041-4043` 注释明确：延迟到动画 pass 的 `prepareSurfaces()` 才 apply，以便与 surface 显隐同步 Z 序）。WMS 的 `mTransaction:1115` 主要服务 WMS 自身发起的系统级覆盖层与动画：模拟 display overlay `:4161`、StrictModeFlash `:4199`、旋转动画 dismiss `:6572`、`:6649` 等，并各自显式 `apply()`。二者的工厂同源（`mTransactionFactory:1113`），但**生命周期与提交节奏不同**；排查普通窗口画面问题应看 `getPendingTransaction()` 而非 `mTransaction`。
+
+### Q6：`mResizingWindows` 为什么不在 resize 当下就通知客户端？
+**A**：`WindowState.java:1491-1493` 在 `applySurfaceChangesTransaction` 阶段把窗口加入队列，注释说明要等关闭底层 surface 变更事务后再发通知，避免 app 拿到新尺寸时 Surface 尚未就位。真正的消费点是 `RootWindowContainer.handleResizingWindows()`（`:997-1008`）：若 `win.mAppFreezing` 或 `dc.mWaitingForConfig`（旋转/配置切换未完成）则**跳过并保留在队列**，否则 `win.reportResized()` 后移除。dumpsys 中对应 `Windows waiting to resize:`（WMS:6973），该队列长期非空通常是配置切换卡住的信号。
+
+### Q7：`mWaitingForDrawnCallbacks` 怎么结束等待？
+**A**：由 `checkDrawnWindowsLocked()` `:6361` 在布局遍历中驱动：遍历每个 `container.mWaitingForDrawn`，若窗口 `mRemoved || !mHasSurface || !isVisibleByPolicy()` 则直接中止等待（`:6374`）；否则检查 `win.hasDrawn()` `:6382`。当容器等待列表清空时，`mH.removeMessages(H.WAITING_FOR_DRAWN_TIMEOUT, container)` 取消超时保护并 `mWaitingForDrawnCallbacks.removeAt(i).sendToTarget()` `:6391` 派发原 Message。dumpsys 对应 `Clients waiting for these windows to be drawn:` `:6990`。
+
+### Q8：`mRoot` 与 `mWindowMap` 谁是窗口的权威数据源？
+**A**：职责不同，**`mRoot` 是层级与遍历的权威，`mWindowMap` 是 Binder 定位的索引**。`mWindowMap` 解决"给定 `IWindow` Binder 找 `WindowState`"（`relayoutWindow` `:6315`），`mRoot` 决定 Z 序、可见性、配置、焦点与 Surface 放置的遍历顺序（`updateFocusedWindowLocked:6423` 直接委托 `mRoot`）。因此布局结果以容器树为准，不能用 `mWindowMap` 的插入顺序推断 Z 序——Z 序是 `DisplayContent` 子列表的下标 + `mBaseLayer/mSubLayer`。
+
+### Q9：`mH` 与 `mAnimationHandler` 为何拆成两个 Handler？
+**A**：源码注释 `:775-779` 写明分工：`mAnimationHandler:780` 跑在 `AnimationThread`，处理**直接影响动画的消息**（动画 tick、layout、starting window 创建）；`mH:773` 跑在 WMS 所在的 DisplayThread，处理"重要但没那么关键"的异步消息（超时、动画失败保护、Boot 检测、`WAITING_FOR_DRAWN_TIMEOUT`）。拆开是为了让动画关键路径不被普通异步消息阻塞，同时避免在动画线程执行需要持 `mGlobalLock` 的重活。
+
+### Q10：`mFocusedInputTarget` 与 `DisplayContent.mCurrentFocus` 是否重复？
+**A**：不重复。**`mCurrentFocus` 是单屏维度的 `WindowState`**（供该屏布局/输入窗口更新使用，见 WMS:7164）；**`mFocusedInputTarget:800` 是全局维度的 `InputTarget`**（可以是 `WindowState` 或 `EmbeddedWindow` 等非 WindowState 目标，`getInputTargetFromWindowTokenLocked:5616` 会先查 `mWindowMap` 再查 `mEmbeddedWindowController`）。它在 `reportFocusChanged():5625` 由 `newTarget` 赋值 `:5635`，并驱动无障碍 `:5638`、ANR `:5644`、客户端焦点通知 `:5646`；`onPointerDownOutsideFocusLocked` `:9048` 用它判定点击是否落在焦点之外。
+
+## 13. 专题：`mInputToWindowMap` 全链路
+
+> 声明：`WindowManagerService.java:629-630` —— `final HashMap<IBinder, WindowState> mInputToWindowMap`，注释 "Mapping from an InputWindowHandle token to the server's Window object."
+> 全部读写点均受 `synchronized (mGlobalLock)` 保护（唯一例外是外部按 token 读时仍需持锁）。
+
+### 13.1 Key 的本质
+key 不是 `IWindow`，而是 **`WindowState.mInputChannelToken`**（`WindowState.java:643`，注释明确：该 token 会赋给 `InputWindowHandle#token` 若窗口可接收输入；即便 handle token 被清，此字段仍保留直至 InputChannel 真正 dispose）。赋值链在 `WindowState.openInputChannel()` `:2627-2639`：
+
+```java
+mInputChannel = mWmService.mInputManager.createInputChannel(name);   // :2632
+mInputChannelToken = mInputChannel.getToken();                        // :2633
+mInputWindowHandle.setToken(mInputChannelToken);                      // :2634
+mWmService.mInputToWindowMap.put(mInputChannelToken, this);           // :2635
+mInputChannel.copyTo(outInputChannel);                                // :2636
+```
+
+即：**IMS 创建的 InputChannel 的 token**，同一 token 同时写入 `InputWindowHandle.token` 下发给 IMS，因此 IMS 回调带回来的 token 可以直接 O(1) 反查 `WindowState`。
+
+### 13.2 建立与销毁时机
+| 阶段 | 位置 | 行为 |
+|---|---|---|
+| 建窗 | `WMS.addWindow:1754-1758` | `outInputChannel != null` 且未设 `INPUT_FEATURE_NO_INPUT_CHANNEL` → 当场 `win.openInputChannel(outInputChannel)`。**不是首次 relayout**，而是 addWindow 阶段 |
+| 建 embedded window | `WMS.addEmbeddedWindow:9215/9220` | 先用 `hostInputTransferToken.getToken()` 查宿主 `WindowState`，再 `win.openInputChannel()` |
+| 销毁 | `WindowState.disposeInputChannel():2650-2657` | `mInputManager.removeInputChannel(token)` → `mKeyInterceptionInfoForToken.remove(token)` → `mInputToWindowMap.remove(token)` → `mInputChannelToken = null`；调用点 `WindowState.java:2380`（removeWindow）、`:2426`（销毁路径） |
+
+### 13.3 全部消费点（wm 包内 12 处，按功能分类）
+| 功能 | 位置 | 说明 |
+|---|---|---|
+| **token → InputTarget 统一入口** | `WMS.getInputTargetFromToken:5601` | 先查 `mInputToWindowMap`，未命中再查 `mEmbeddedWindowController.get()` `:5607`，故可返回 `WindowState` 或 `EmbeddedWindow` |
+| 焦点切换 | `WMS.reportFocusChanged:5629-5635` | 用 `oldToken/newToken` 反查，赋值 `mFocusedInputTarget` 并通知无障碍/ANR/客户端 |
+| 点击焦点外 | `WMS:5941` | `onPointerDownOutsideFocusLocked(getInputTargetFromToken(touchedToken))` |
+| ANR 归因 | `AnrController.java:99 / 179 / 240` | 通过 `getInputTargetFromToken` 将 IMS 的 `focusToken`/`inputToken` 归责到具体 `InputTarget` |
+| 输入通道断开 | `InputManagerCallback.notifyInputChannelBroken:83-88` | IMS 报通道 broken → `windowState.removeIfPossible()`，打日志 `WINDOW DIED` |
+| 按键拦截 | `WMS:8481` | `mKeyInterceptionInfoForToken.get(inputToken)`，与 `mInputToWindowMap` 共享同一 token 生命周期 |
+| 拖拽落点 | `DragState.reportDropWindowLockInner:357` | 按 token 找被拖到的 `WindowState` |
+| **Embedded ↔ Host 手势转移方向判定** | `WMS.transferTouchGesture:9244-9252` | 若 `transferToToken` 在 `mInputToWindowMap` 中 → embedded→host (`transferToHost`)；否则 host→embedded (`transferToEmbedded`)。**用这张表当"是否为主窗口"的判据** |
+| Embedded 宿主查找 | `WMS.addEmbeddedWindow:9215` | `hostInputTransferToken.getToken()` 查宿主 `WindowState` |
+
+### 13.4 与 `mWindowMap` 的对照（排障要点）
+| 维度 | `mWindowMap:627` | `mInputToWindowMap:630` |
+|---|---|---|
+| Key | `IWindow.asBinder()`（app 窗口 Binder） | `InputChannel.getToken()`（IMS 输入通道 token） |
+| 写入 | `addWindow:1822` | `WindowState.openInputChannel:2635` |
+| 移除 | `removeClientToken:2079` | `WindowState.disposeInputChannel:2655` |
+| 存在条件 | 窗口已加入 WMS | 仅在 `outInputChannel != null` 且未设 `INPUT_FEATURE_NO_INPUT_CHANNEL` 时存在 |
+| 典型用途 | `relayoutWindow:6315` 按 Binder 定位窗口 | IMS 回调、焦点、ANR、拖拽、touch gesture 转移 |
+
+**排障信号**：`notifyInputChannelBroken` 打 `WINDOW DIED` 说明 IMS 侧通道先断，WMS 据此移除窗口；若两张表生命周期出现偏差（例如 `INPUT_FEATURE_NO_INPUT_CHANNEL` 窗口仍期待输入），先查 `addWindow:1754` 的 `openInputChannels` 判定。注意 `dumpsys window` 并不直接 dump `mInputToWindowMap`，需看 `Windows waiting to resize:`（`:6973`）与 `dumpsys input` 的 `InputWindowHandle` token 交叉比对。
+
+## 14. 专题：`mFocusedInputTarget` 全链路
+
+> 声明：`WindowManagerService.java:800` —— `private InputTarget mFocusedInputTarget;`
+> **全部读写仅 3 处**：定义 `:800`、唯一赋值 `:5635`、唯一读取 `:9048-9049`。属于高度收敛的 IMS 侧焦点镜像。
+
+### 14.1 `InputTarget` 契约与两个实现
+`InputTarget.java:30`（wm 包内接口）抽象"可接收输入的对象"，实现者仅两个：
+| 实现 | 位置 | `receiveFocusFromTapOutside()` | `handleTapOutsideFocusOutsideSelf()` |
+|---|---|---|---|
+| `WindowState` | `WindowState.java:274-275`（implements 列表含 `InputTarget`）、`:6050` | `canReceiveKeys(true)` `:6051` | **空实现** `:6055-6058`（注释：抬起另一窗口自然会使其失焦） |
+| `EmbeddedWindowController.EmbeddedWindow` | `EmbeddedWindowController.java:203`、`:343` | `mIsFocusable` `:344` | `handleTap(false)` → `grantEmbeddedWindowFocus(..., false)` `:367/352` |
+
+`InputTarget` 还提供 `getWindowState()`、`getDisplayId()`、`getWindowToken()`、`getPid/getUid()`、`shouldControlIme()`、`getImeControlTarget()`、`getActivityRecord()` 等统一视图，使 WMS 焦点/ANR/无障碍逻辑无需区分普通窗口与嵌入式窗口。
+
+### 14.2 唯一赋值链：IMS → mH → reportFocusChanged
+```
+InputManagerCallback.notifyFocusChanged(oldToken, newToken)   :243
+  → mService.mH.sendMessage(PooledLambda.obtainMessage(
+        mService::reportFocusChanged, oldToken, newToken))     :244-245   (异步切到 DisplayThread)
+  → WMS.reportFocusChanged()                                   :5625      (synchronized mGlobalLock)
+      → getInputTargetFromToken(old/newToken)                  :5629-5630 → :5601
+          → mInputToWindowMap.get(token) 未命中 → mEmbeddedWindowController.get(token) :5607
+      → mFocusedInputTarget = newTarget                        :5635      【唯一写点】
+      → mAccessibilityController.onFocusChanged(last, new)     :5638
+      → mAnrController.onFocusChanged(newFocusedWindow)        :5644      (仅 mInputChannelToken == newToken)
+      → newFocusedWindow.reportFocusChangedSerialized(true)    :5645      (IWindowFocusObserver.focusGained)
+      → notifyFocusChanged()                                   :5646 → :5363 (WindowChangeListener.focusChanged)
+      → lastFocusedWindow.reportFocusChangedSerialized(false)  :5651
+```
+若 `newTarget == null && lastTarget == null`，打 `Unknown focus tokens, dropping reportFocusChanged` `:5632` 直接返回，不更新字段。
+
+### 14.3 唯一读取链：服务端点击焦点外检测
+两条入口最终都汇入 `onPointerDownOutsideFocusLocked(InputTarget t)` `:9022`：
+1. `InputManagerCallback.onPointerDownOutsideFocus(touchedToken)` `:239` → `mH.obtainMessage(ON_POINTER_DOWN_OUTSIDE_FOCUS, touchedToken)` → `WMS:5941` `onPointerDownOutsideFocusLocked(getInputTargetFromToken(touchedToken))`。
+2. `WMSInternal.requestWindowFocus(windowToken)` `:7964` → `getInputTargetFromWindowTokenLocked()` `:5616` → `onPointerDownOutsideFocusLocked()` `:7967`。
+
+方法体 `:9022-9056`：
+- 早退：`t == null || !t.receiveFocusFromTapOutside()` `:9023`（嵌入式窗口不可聚焦时，不把 display 提到顶部）；活跃 Recents 动画命中目标 `:9030`；transient hide 的 Task `:9039`。
+- **字段读取** `:9048-9049`：`if (mFocusedInputTarget != t && mFocusedInputTarget != null) mFocusedInputTarget.handleTapOutsideFocusOutsideSelf();` —— 对 `WindowState` 是 no-op，对 `EmbeddedWindow` 才是真正撤销嵌入式窗口焦点（`grantEmbeddedWindowFocus(false)`）。
+- 随后 `mAtmService.mTaskSupervisor.mUserLeaving = true` → `t.handleTapOutsideFocusInsideSelf()` → 复位 `:9052-9054`；`WindowState` 实现为 `moveDisplayToTopInternal()` + `handleTaskFocusChange()` `:6061-6064`（触发 `Activity#onUserLeaveHint`），`EmbeddedWindow` 实现为 `handleTap(true)` `:372` 并连带让宿主 `mHostWindowState.handleTapOutsideFocusInsideSelf()` `:358`。
+
+### 14.4 与 `DisplayContent.mCurrentFocus` 的区别（最易混淆）
+| 维度 | `DisplayContent.mCurrentFocus` | `WMS.mFocusedInputTarget` |
+|---|---|---|
+| 声明 | `DisplayContent.java:599`（`WindowState`） | `WMS.java:800`（`InputTarget`） |
+| 维度 | 每屏（per-Display） | 全局 |
+| 驱动源 | WMS 侧 `DisplayContent.updateFocusedWindow():3894-3919` 计算 | IMS 侧 `notifyFocusChanged():243` 异步回调 |
+| 用途 | InputMonitor `setInputFocusLw`（`WMS:1909`）、IME layering target、`dumpsys` 的 `FOCUSED_WINDOW`（`:6899`） | 仅 tap-outside-focus 时判定旧焦点 `:9048` |
+| 可否是 EmbeddedWindow | 否 | 是 |
+
+二者**不保证时刻一致**：EmbeddedWindow 拥有输入焦点时 `mFocusedInputTarget` 可以是 `EmbeddedWindow` 而 `mCurrentFocus` 仍是宿主窗口；IMS 焦点回调经 `mH` 异步投递，也可能滞后于 WMS 的布局焦点重算。因此 `dumpsys window` 的 `mCurrentFocus` 不能直接等同于 IMS 认定的输入焦点；焦点异常需结合 `WM_DEBUG_FOCUS_LIGHT` ProtoLog（`:5639`、`:9046`）与 `WindowState.canReceiveKeysReason():2920` 交叉验证。
