@@ -32,19 +32,83 @@ public static WindowManagerService main(Context context, InputManagerService im,
 
 **核心不变式**：所有窗口状态操作都在 `synchronized (mGlobalLock)` 内，全局锁由 `ActivityTaskManagerService.getGlobalLock()` 提供（WindowManagerService.java:1239）——WMS 与 ATMS 共用一把锁，避免窗口与 Activity 状态不一致。
 
-## 2. 核心字段与成员架构
+## 2. 核心属性（字段）与成员架构
 
-| 字段 | 行号 | 说明 |
-|---|---|---|
-| `mRoot` | — | `RootWindowContainer`，窗口层级树根（内含所有 DisplayContent） |
-| `mPolicy` | 601 | `WindowManagerPolicy` 实现（PhoneWindowManager），系统 UI 决策 |
-| `mSessions` | 624 | 已注册的 `Session` 集合（每个 app 进程一个 Binder 会话） |
-| `mTaskSnapshotController` | 764 | 任务快照管理 |
-| `mFocusedInputTarget` | 800 | 当前输入焦点目标 |
-| `mWindowPlacerLocked` | 527 | `WindowSurfacePlacer`，实际执行 `performSurfacePlacement` |
-| `mTransactionFactory` | 1113 | SurfaceControl.Transaction 工厂（可注入，测试用） |
-| `mDisplayManager` | — | DisplayManagerService 引用，负责 display 增减 |
-| `mAtmService` | — | ActivityTaskManagerService，全局锁与 Task/Activity 协调 |
+> 行号均取自本地 `frameworks_base_15/framework15/services/core/java/com/android/server/wm/WindowManagerService.java`（10255 行）。
+> 这里的"属性"指 WMS 服务端对象的**核心成员变量**；应用侧 `WindowManager.LayoutParams` 的属性见第 11 节。
+
+### 2.1 并发、锁与生命周期门闩
+
+| 字段 | 行号 | 类型 | 作用与负责的功能 |
+|---|---|---|---|
+| `mGlobalLock` | 633 | `WindowManagerGlobalLock` | **全局唯一锁**。由 ATMS `:401` 创建，WMS 构造 `:1239` 经 `atm.getGlobalLock()` 取同一实例。所有窗口树状态变更（`addWindow`/`relayoutWindow`/`remove`/`performSurfacePlacement`）均在此锁内；`synchronized` 时优先级注入器自动 boost，防优先级反转 |
+| `sThreadPriorityBooster` | 1109 | `WindowManagerThreadPriorityBooster` | 配合 `boostPriorityForLockedSection()` `:1117` / `resetPriorityAfterLockedSection()` `:1121` 使用，持锁期间抬升线程优先级 |
+| `mDisplayReady` | 691 | `boolean` | display 就绪门闩，`displayReady()` `:5507` 置位；`addWindow` `:1545` 未就绪直接拒绝 |
+| `mSystemReady` | 697 | `boolean` | 系统就绪门闩，`systemReady()` `:5532` 置位，触发策略与快照控制器就绪 |
+| `mDisplayEnabled` / `mSystemBooted` / `mDisplayFrozen` | 693 / 694 / 735 | `boolean` | 显示使能、开机完成、屏幕冻结状态（旋转动画期间冻结） |
+| `mSafeMode` | 692 | `boolean` | 安全模式，透传给 `mPolicy.setSafeMode` `:5503` |
+| `mH` | 773 | `H`（Handler） | DisplayThread 异步消息：动画失败保护、超时、Boot 检测、焦点重算 |
+| `mAnimationHandler` | 780 | `Handler` | AnimationThread，处理直接影响动画的消息（动画 tick、layout、starting window），优先级高于 `mH` |
+| `mScreenFrozenLock` | 762 | `PowerManager.WakeLock` | 屏幕冻结期间持锁，为息屏锁屏旋转动画争取时间 |
+| `mLastANRState` | 703 | `String` | 最近一次 ANR 时的窗口树 dump，供 `dumpsys` 输出 |
+
+### 2.2 窗口登记与索引（最核心的"属性"）
+
+| 字段 | 行号 | 类型 | 作用与负责的功能 |
+|---|---|---|---|
+| `mRoot` | 707 | `RootWindowContainer` | **窗口层级树根**，挂载全部 `DisplayContent`；焦点、配置、遍历、Surface 放置均从这里下发 |
+| `mSessions` | 624 | `ArraySet<Session>` | 全部活跃客户端会话，每个 app 进程一个 `IWindowSession.Stub` |
+| `mWindowMap` | 627 | `HashMap<IBinder, WindowState>` | key = `IWindow.asBinder()`，全局窗口表；`addWindow` `:1569` 判重、`relayoutWindow` 查表 |
+| `mInputToWindowMap` | 630 | `HashMap<IBinder, WindowState>` | key = `InputWindowHandle` token，输入窗口反查，由 `InputMonitor` 更新 |
+| `mFocusedInputTarget` | 800 | `InputTarget` | 当前输入焦点目标；`updateFocusedWindowLocked` `:6421` 后由 `reportFocusChanged` 刷新并通知 ANR/无障碍 |
+| `mResizingWindows` | 640 | `ArrayList<WindowState>` | 正在 resize 的窗口，事务关闭后再通知客户端，避免尺寸与 surface 时序错位 |
+| `mFrameChangingWindows` | 646 | `ArrayList<WindowState>` | 帧变化中的窗口，处理后清理 `mFrameChanging` 状态 |
+| `mDestroySurface` | 658 | `ArrayList<WindowState>` | 待销毁 Surface 的窗口，批量延后释放 |
+| `mForceRemoves` | 664 | `ArrayList<WindowState>` | 内存不足时强制移除的窗口 |
+| `mWaitingForDrawnCallbacks` | 670 | `ArrayMap<WindowContainer<?>, Message>` | 等待指定容器窗口全部绘制完成后的回调（如启动窗口/转场同步） |
+| `mHidingNonSystemOverlayWindows` | 673 | `ArrayList<WindowState>` | 触发非系统浮层隐藏的窗口列表 |
+| `mOrientationMapping` | 680 | `SparseIntArray` | 方向映射表（`config_reverseDefaultRotation` 等场景） |
+| `mKeyInterceptionInfoForToken` | 502 | `Map<IBinder, KeyInterceptionInfo>` | 按键拦截决策信息（按 token 索引） |
+| `mDisplayImePolicyCache` | 652 | `volatile Map<Integer, Integer>` | displayId → `DisplayImePolicy` 缓存，可无锁读 |
+
+### 2.3 策略与外部服务依赖
+
+| 字段 | 行号 | 类型 | 作用与负责的功能 |
+|---|---|---|---|
+| `mPolicy` | 601 | `WindowManagerPolicy`（`PhoneWindowManager`） | **系统 UI 策略中枢**：`checkAddPermission` `:1532`、窗口层级/SystemUI 调整、Keyguard、全局动作、折叠屏；构造 `:1301` 注入、`init` `:1222`，回调运行在 **UiThread** |
+| `mFlags` | 603 | `WindowManagerFlags` | 只读系统能力开关（低电动画、高刷转场、boot 消息等） |
+| `mConstants` | 478 | `WindowManagerConstants` | Settings 动态常量（动画缩放、超时阈值等，由 `SettingsObserver` 更新） |
+| `mAtmService` | 1056 | `ActivityTaskManagerService` | 共享全局锁来源、Task/Activity 协同 |
+| `mActivityManager` / `mAmInternal` | 605 / 606 | `IActivityManager` / `ActivityManagerInternal` | 进程与 AMS 双向交互 |
+| `mPmInternal` / `mUmInternal` / `mAppOps` | 610 / 607 / 609 | 系统服务内部接口 | 包信息、多用户、AppOps 权限校验 |
+| `mInputManager` | 1053 | `InputManagerService` | 输入窗口/焦点同步的落点 |
+| `mInputManagerCallback` | 5421 | `InputManagerCallback` | WMS 侧 IMS 回调实现 |
+| `mDisplayManager` / `mDisplayManagerInternal` | 1055 / 1054 | `DisplayManager` / `DisplayManagerInternal` | display 增删与显示模式 |
+| `mDisplayWindowSettings` | 616 | `DisplayWindowSettings` | 持久化显示配置（旋转、尺寸、模式覆盖） |
+| `mDisplayAreaPolicyProvider` | 483 | `DisplayAreaPolicy.Provider` | 构造 DisplayArea 层级策略（分屏/系统 UI 区域） |
+| `mAccessibilityController` | 682 | `AccessibilityController` | 无障碍焦点、放大镜、无障碍窗口通知 |
+| `mAnrController` | 789 | `AnrController` | 焦点变化时通知 ANR 控制器 `:5644`，提供窗口状态给 ANR dump |
+
+### 2.4 布局、Surface 与动画引擎
+
+| 字段 | 行号 | 类型 | 作用与负责的功能 |
+|---|---|---|---|
+| `mWindowPlacerLocked` | 527 | `WindowSurfacePlacer` | **布局遍历执行器**：`performSurfacePlacement` `:114`，有 6 轮重入上限防布局震荡 |
+| `mTransaction` | 1115 | `SurfaceControl.Transaction` | 批量 Surface 操作事务，最终提交给 SurfaceFlinger 合成 |
+| `mTransactionFactory` / `mSurfaceControlFactory` | 1113 / 1112 | `Supplier` / `Function` | 可注入工厂，便于测试替换 |
+| `mSyncEngine` | 709 | `BLASTSyncEngine` | BLAST 事务同步（Activity 切换、窗口可见性原子提交） |
+| `mSurfaceSyncGroupController` | 805 | `SurfaceSyncGroupController` | 跨进程 Surface 同步组 |
+| `mAnimator` | 1078 | `WindowAnimator` | 窗口动画统一调度入口 |
+| `mSurfaceAnimationRunner` | 1079 | `SurfaceAnimationRunner` | 基于 `SurfaceControl.Transaction` 运行动画（`:1417` 创建） |
+| `mAnimationTransferMap` | 1085 | `ArrayMap<AnimationAdapter, SurfaceAnimator>` | 动画转移追踪（转场/窗口动画接力） |
+| `mStartingSurfaceController` | 505 | `StartingSurfaceController` | 启动窗口（splash screen）创建 |
+| `mTaskSnapshotController` / `mSnapshotController` | 764 / 765 | 快照控制器 | 任务快照保存/恢复与最近任务 |
+| `mTaskPositioningController` / `mDragDropController` | 1065 / 1066 | 控制器 | 自由窗口拖拽调位、跨屏拖拽 |
+| `mRotationWatcherController` | 724 | `RotationWatcherController` | 屏幕旋转监听分发 |
+| `mEmbeddedWindowController` | 788 | `EmbeddedWindowController` | 嵌入式窗口（如 fold/多屏）管理 |
+| `mBlurController` / `mLetterboxConfiguration` / `mHighRefreshRateDenylist` | 767 / 1049 / 1103 | 控制器与配置 | 模糊效果、宽高比黑边、高刷黑名单 |
+| `mDisplayNotificationController` / `mTaskSystemBarsListenerController` | 732 / 733 | 监听器 | display 变更与 Task 系统栏监听回调 |
+| `mWindowTracing` / `mTransitionTracer` | 480 / 481 | Tracer | `dumpsys window --trace` / 转场 tracing |
 
 ## 3. 窗口层级树（WindowContainer 体系）
 
@@ -183,3 +247,36 @@ App (ViewRootImpl) ──IWindowSession──▶ Session
 | 屏幕旋转 | `DisplayRotation.java`（DisplayContent 持有） |
 | Task/Activity 容器 | `Task.java:218`、`ActivityRecord.java:425` |
 | 输入与窗口关联 | `DisplayContent.java` 内 `InputMonitor` |
+
+## 10. WMS 负责的功能域（属性 → 职责映射）
+
+| # | 功能域 | 关键属性 | 主要入口 / 协作对象 |
+|---|---|---|---|
+| 1 | **窗口生命周期与 IPC 边界**：接受 app 进程添加/重布局/移除窗口，校验权限与参数，维护 `IWindow` ↔ `WindowState` 映射 | `mSessions`、`mWindowMap`、`mPolicy`、`mGlobalLock` | `Session.addToDisplay` → `addWindow:1523`；`Session.relayout` → `relayoutWindow:2272/2301`；`removeClientToken:2056` |
+| 2 | **窗口层级与 Z 序**：以容器树组织 Display → DisplayArea → Task → ActivityRecord → WindowState，计算 `mBaseLayer`/`mSubLayer` | `mRoot`、`mDisplayAreaPolicyProvider`、`mPolicy` | `RootWindowContainer`、`DisplayContent`、`Task`、`WindowState` |
+| 3 | **布局与 Surface 提交**：按窗口属性计算 frame、Insets、可见性，生成 `SurfaceControl.Transaction` 提交给 SurfaceFlinger | `mWindowPlacerLocked`、`mTransaction`、`mSyncEngine`、`mResizingWindows`、`mDestroySurface` | `requestTraversal:6412` → `WindowSurfacePlacer.performSurfacePlacement:114` → `DisplayContent.prepareSurfaces:5575` → SF |
+| 4 | **焦点与输入分发**：决定焦点窗口、更新 InputWindowHandle、联动 IMS 与 ANR/无障碍 | `mFocusedInputTarget`、`mInputToWindowMap`、`mInputManager`、`mAnrController`、`mAccessibilityController` | `updateFocusedWindowLocked:6421`、`DisplayContent.InputMonitor` |
+| 5 | **动画、转场与同步**：窗口动画、App 转场、启动窗口、任务快照、BLAST 原子提交 | `mAnimator`、`mSurfaceAnimationRunner`、`mSyncEngine`、`mStartingSurfaceController`、`mTaskSnapshotController`、`mH` | `WindowAnimator`、`AppTransitionController`、`SurfaceAnimationRunner` |
+| 6 | **显示、旋转与系统策略**：多屏增删、方向/配置切换、Keyguard/SystemUI 协调、Insets 契约、持久化显示设置 | `mDisplayManager`、`mPolicy`、`mDisplayWindowSettings`、`mRotationWatcherController`、`mScreenFrozenLock`、`mConstants` | `displayReady:5507`、`systemReady:5532`、`DisplayRotation`、`DisplayPolicy` |
+
+**一句话概括**：WMS 是"窗口状态的唯一事实源 + 布局/Surface 生产者 + 输入焦点仲裁者"，与 ATMS 共用 `mGlobalLock` 保证 Activity 与窗口状态一致，向下通过 `SurfaceControl.Transaction` 对接 SurfaceFlinger，横向通过 `WindowManagerPolicy` 对接 SystemUI/Keyguard。
+
+## 11. 易混淆：应用侧 `WindowManager.LayoutParams` 核心属性
+
+若"属性"指 app 传给 `WindowManager.addView()` 的布局参数，定义位于 `frameworks_base_15/framework15/core/java/android/view/WindowManager.java` 的 `LayoutParams` 内部类，WMS 在 `addWindow:1523` 读取并受 `mPolicy` 校正：
+
+| 属性 | 行号 | 作用 |
+|---|---|---|
+| `type` | 2107 | 窗口类型（应用/子窗口/系统窗口），决定 Z 序层级与 `checkAddPermission` `:1532` 权限校验 |
+| `flags` | 3250 | `FLAG_NOT_FOCUSABLE` / `FLAG_NOT_TOUCHABLE` / `FLAG_KEEP_SCREEN_ON` / `FLAG_LAYOUT_NO_LIMITS` 等行为开关 |
+| `privateFlags` | 3652 | 系统/私有标志（如 `PRIVATE_FLAG_NO_MOVE_ANIMATION`），部分由框架注入 |
+| `softInputMode` | 3821 | 软键盘弹出与窗口调整策略（adjustResize / adjustPan），影响 Insets 计算 |
+| `gravity` | 3839 | 窗口在 display 中的对齐方式 |
+| `format` | 3900 | Surface 像素格式（OPAQUE / TRANSLUCENT），影响合成与内存 |
+| `windowAnimations` | 3907 | 窗口动画资源样式 |
+| `alpha` | 3913 | 窗口整体透明度 |
+| `screenOrientation` | 4040 | 请求的方向，经 `DisplayRotation` 影响系统旋转 |
+| `preferredDisplayModeId` | 4078 | 首选显示模式（分辨率/刷新率） |
+| `layoutInDisplayCutoutMode` | 4204 | 刘海/挖孔区域布局策略 |
+
+> 区分：`LayoutParams` 是 **客户端声明的窗口需求**；第 2 节的 `m*` 字段是 **WMS 服务端持有的全局状态与引擎**。前者经 `addWindow`/`relayoutWindow` 进入 `WindowState.mAttrs`，由 `mPolicy` 与 `DisplayPolicy` 校验调整后生效。
